@@ -10,7 +10,6 @@ import { generateCoverLetterPdf } from '../services/coverLetterPdfService.js';
 import { exportLimiter } from '../middleware/security.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { generateCoverLetterThumbnail, fulfillIfDue } from '../services/thumbnailService.js';
-import { requirePlan } from '../middleware/requirePlan.js';
 import { addDocumentRoutes } from './documentRoutes.js';
 
 const router = express.Router();
@@ -30,10 +29,6 @@ const safeAttachmentFilename = (title, fallback = 'cover-letter') =>
 
 // Only a resume the signed-in user owns may be linked to a letter.
 const findOwnResume = (req, id) => (id ? Resume.findOne({ _id: id, user: req.user._id }) : null);
-
-const requirePremium = requirePlan(['premium'], 'Cover letters require Premium plan');
-
-router.use(requirePremium);
 
 router.get('/', asyncHandler(async (req, res) => {
   const letters = await CoverLetter.find({ user: req.user._id })
@@ -145,7 +140,6 @@ router.post('/:id/pdf', exportLimiter, asyncHandler(async (req, res) => {
   );
 }));
 
-// requirePremium above already gates share and analytics for this router.
 addDocumentRoutes(router, {
   Model: CoverLetter,
   VersionModel: CoverLetterVersion,

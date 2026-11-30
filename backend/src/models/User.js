@@ -12,15 +12,6 @@ const userSchema = new mongoose.Schema(
       enum: ['user', 'superadmin'],
       default: 'user',
     },
-    subscription: {
-      plan: {
-        type: String,
-        enum: ['free', 'basic', 'pro', 'premium'],
-        default: 'free',
-      },
-      expiresAt: { type: Date, default: null },
-      purchasedAt: { type: Date, default: null },
-    },
   },
   { timestamps: true }
 );

@@ -5,12 +5,9 @@ import CoverLetter from '../models/CoverLetter.js';
 import Template from '../models/Template.js';
 import AnalyticsEvent from '../models/AnalyticsEvent.js';
 import { protect } from '../middleware/auth.js';
-import { userCanUseTemplate, userCanCustomizeColors } from '../utils/templateAccess.js';
-import { stripPaidResumeFields } from '../utils/planLimits.js';
 import { analyzeResume } from '../services/atsService.js';
 import { generateResumePdf } from '../services/pdfService.js';
 import { generateResumeThumbnail, fulfillIfDue } from '../services/thumbnailService.js';
-import { requirePlan } from '../middleware/requirePlan.js';
 import { addDocumentRoutes } from './documentRoutes.js';
 import { getSampleResumePayload } from '../utils/sampleResumeData.js';
 import { exportLimiter } from '../middleware/security.js';
@@ -19,20 +16,6 @@ import { buildDailyTimeline, timelineStartDate } from '../utils/analytics.js';
 
 const router = express.Router();
 router.use(protect);
-
-const PRO_PLANS = ['pro', 'premium'];
-
-const THEME_KEYS = ['primaryColor', 'secondaryColor', 'backgroundColor', 'fontFamily'];
-
-// A theme object is only a genuine customization attempt if it actually
-// deviates from the active template's own default theme — switching
-// templates (or autosaving unrelated fields) always re-sends the current
-// theme verbatim, and that must not trip the plan gate below.
-const isThemeCustomized = (incomingTheme, defaultTheme) =>
-  THEME_KEYS.some((key) => {
-    const value = incomingTheme[key];
-    return value !== undefined && value !== defaultTheme?.[key];
-  });
 
 router.get('/', asyncHandler(async (req, res) => {
   const resumes = await Resume.find({ user: req.user._id })
@@ -62,16 +45,8 @@ const COVER_LETTER_ACTIVITY_SLOTS = 6;
 // otherwise be swallowed by that route (Express would match "dashboard-
 // insight" as an :id value).
 //
-// One real, data-backed insight per Dashboard visit, gated the same as the
-// existing per-resume analytics endpoint below. Pro accounts can never
-// generate Cover Letter activity at all (that feature is Premium-only) and
-// can never generate view events on resumes either (Share links are also
-// Premium-only) — their downloads still surface here even though those
-// other two never will. No special-casing needed for either: the queries
-// below just naturally return empty for content/events a Pro account can't
-// have.
-router.get('/dashboard-insight', requirePlan(PRO_PLANS, 'Dashboard insights require Pro plan or higher'), asyncHandler(async (req, res) => {
-
+// One real, data-backed insight per Dashboard visit.
+router.get('/dashboard-insight', asyncHandler(async (req, res) => {
   const [resumes, coverLetters] = await Promise.all([
     Resume.find({ user: req.user._id }).select('_id title updatedAt'),
     CoverLetter.find({ user: req.user._id }).select('_id title updatedAt'),
@@ -173,18 +148,14 @@ router.get('/dashboard-insight', requirePlan(PRO_PLANS, 'Dashboard insights requ
 router.post('/', asyncHandler(async (req, res) => {
   const slug = req.body.templateSlug || 'classic-blue';
   const template = await Template.findOne({ slug });
-  const plan = req.user.subscription?.plan || 'free';
 
   if (!template) {
     return res.status(404).json({ message: 'Unknown template' });
   }
-  if (!userCanUseTemplate(plan, template)) {
-    return res.status(403).json({ message: 'Template locked. Upgrade your plan.' });
-  }
 
   const count = await Resume.countDocuments({ user: req.user._id });
   const useSample = req.body.withSampleData !== false && (count === 0 || req.body.withSampleData === true);
-  const sample = useSample ? stripPaidResumeFields(plan, getSampleResumePayload()) : {};
+  const sample = useSample ? getSampleResumePayload() : {};
 
   const resume = await Resume.create({
     user: req.user._id,
@@ -220,43 +191,21 @@ router.put('/:id', asyncHandler(async (req, res) => {
   const resume = await Resume.findOne({ _id: req.params.id, user: req.user._id });
   if (!resume) return res.status(404).json({ message: 'Resume not found' });
 
-  const plan = req.user.subscription?.plan || 'free';
-  let switchedTemplate = null;
-
-  // Only a genuine switch (a different slug than what's already stored)
-  // should re-validate against the plan — autosave always resends the
-  // resume's current templateSlug verbatim, and re-checking that on every
-  // save would incorrectly lock a user out of their own resume the moment
-  // they downgrade below whatever template it already uses.
+  // Autosave resends the current slug, so only look the template up on a real switch.
   if (req.body.templateSlug && req.body.templateSlug !== resume.templateSlug) {
     const template = await Template.findOne({ slug: req.body.templateSlug });
     if (!template) {
       return res.status(404).json({ message: 'Unknown template' });
     }
-    if (!userCanUseTemplate(plan, template)) {
-      return res.status(403).json({ message: 'Template locked. Upgrade your plan.' });
-    }
     resume.templateSlug = template.slug;
     resume.templateId = template._id;
-    switchedTemplate = template;
   }
 
   if (req.body.theme) {
-    const activeTemplate =
-      switchedTemplate ||
-      (resume.templateId
-        ? await Template.findById(resume.templateId)
-        : await Template.findOne({ slug: resume.templateSlug }));
-
-    if (isThemeCustomized(req.body.theme, activeTemplate?.defaultTheme) && !userCanCustomizeColors(plan)) {
-      return res.status(403).json({
-        message: 'Color customization requires Pro plan or higher',
-      });
-    }
     resume.theme = { ...(resume.theme?.toObject?.() || resume.theme), ...req.body.theme };
   }
 
-  const body = stripPaidResumeFields(plan, req.body);
+  const { body } = req;
   const allowed = [
     'title', 'personal', 'summary', 'education', 'experience',
     'skills', 'projects', 'certifications', 'sectionOrder',
@@ -265,7 +214,7 @@ router.put('/:id', asyncHandler(async (req, res) => {
     if (body[key] !== undefined) resume[key] = body[key];
   });
 
-  // Publishing goes only through POST /:id/share, which checks the plan.
+  // Publishing goes only through POST /:id/share.
   // This route may switch sharing off, never on.
   if (body.isPublic === false) resume.isPublic = false;
 
@@ -291,7 +240,7 @@ router.delete('/:id', asyncHandler(async (req, res) => {
   res.json({ message: 'Resume deleted' });
 }));
 
-router.post('/:id/ats-check', requirePlan(PRO_PLANS, 'ATS checker requires Pro plan or higher'), asyncHandler(async (req, res) => {
+router.post('/:id/ats-check', asyncHandler(async (req, res) => {
   const resume = await Resume.findOne({ _id: req.params.id, user: req.user._id });
   if (!resume) return res.status(404).json({ message: 'Resume not found' });
   res.json(analyzeResume(resume));
@@ -335,8 +284,6 @@ addDocumentRoutes(router, {
   notFound: 'Resume not found',
   sharePath: '/share',
   generateThumbnail: generateResumeThumbnail,
-  shareGuards: [requirePlan(['premium'], 'Share link requires Premium plan')],
-  analyticsGuards: [requirePlan(PRO_PLANS, 'Resume analytics requires Pro plan or higher')],
 });
 
 export default router;

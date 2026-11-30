@@ -5,7 +5,6 @@ import {
   TEMPLATE_FILTERS,
   COUNTRY_FILTERS,
   REGION_FILTERS,
-  PLAN_FILTERS,
   filterTemplates,
 } from '../../config/templateFilters';
 import { withTemplateSlug } from '../../data/sampleResume';
@@ -32,7 +31,6 @@ export default function TemplateGallery({
   const [filter, setFilter] = useState('all');
   const [countryFilter, setCountryFilter] = useState('all');
   const [regionFilter, setRegionFilter] = useState('all');
-  const [planFilter, setPlanFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [previewSlug, setPreviewSlug] = useState(null);
   const [showCountries, setShowCountries] = useState(false);
@@ -42,8 +40,8 @@ export default function TemplateGallery({
   const gridTopRef = useRef(null);
 
   const filtered = useMemo(
-    () => filterTemplates(templates, filter, search, countryFilter, regionFilter, planFilter),
-    [templates, filter, search, countryFilter, regionFilter, planFilter]
+    () => filterTemplates(templates, filter, search, countryFilter, regionFilter),
+    [templates, filter, search, countryFilter, regionFilter]
   );
 
   useEffect(() => {
@@ -74,7 +72,7 @@ export default function TemplateGallery({
 
   useEffect(() => {
     setPage(1);
-  }, [filter, search, countryFilter, regionFilter, planFilter]);
+  }, [filter, search, countryFilter, regionFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -94,7 +92,6 @@ export default function TemplateGallery({
     filter !== 'all' ? TEMPLATE_FILTERS.find((f) => f.id === filter)?.label : null,
     countryFilter !== 'all' ? COUNTRY_FILTERS.find((f) => f.id === countryFilter)?.label : null,
     regionFilter !== 'all' ? REGION_FILTERS.find((f) => f.id === regionFilter)?.label : null,
-    planFilter !== 'all' ? PLAN_FILTERS.find((f) => f.id === planFilter)?.label : null,
   ].filter(Boolean).join(' · ');
 
   return (
@@ -224,23 +221,6 @@ export default function TemplateGallery({
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-3">
-        {PLAN_FILTERS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setPlanFilter(f.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition border ${
-              planFilter === f.id
-                ? 'bg-brand-600 text-white border-brand-600'
-                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
       {loading ? (
         <div className={`grid gap-3 ${compact ? 'grid-cols-1 sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
           {Array.from({ length: SKELETON_CARD_COUNT }).map((_, i) => (
@@ -266,7 +246,6 @@ export default function TemplateGallery({
                   setFilter('all');
                   setCountryFilter('all');
                   setRegionFilter('all');
-                  setPlanFilter('all');
                   setSearch('');
                 }}
               >
@@ -316,16 +295,14 @@ export default function TemplateGallery({
           <div className="bg-slate-100 p-4 rounded-lg overflow-x-auto">
             <ResumePreview resume={withTemplateSlug(previewSlug)} templateSlug={previewSlug} />
           </div>
-          {!previewTemplate.locked && (
-            <Button
-              onClick={() => {
-                onSelect(previewTemplate);
-                setPreviewSlug(null);
-              }} className="mt-4 w-full"
-            >
-              Use this template
-            </Button>
-          )}
+          <Button
+            onClick={() => {
+              onSelect(previewTemplate);
+              setPreviewSlug(null);
+            }} className="mt-4 w-full"
+          >
+            Use this template
+          </Button>
         </Modal>
       )}
     </div>

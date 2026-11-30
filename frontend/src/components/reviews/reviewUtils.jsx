@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 
 // A locally-stored photo comes back as "/uploads/xxx" (served by the API
-// origin, not the frontend) — same handling as receipts in the admin page.
+// origin, not the frontend).
 const API_ORIGIN = (import.meta.env.VITE_API_URL || '/api').replace(/\/api\/?$/, '');
 export const resolveImageUrl = (u) => (u && u.startsWith('/uploads') ? `${API_ORIGIN}${u}` : u);
 

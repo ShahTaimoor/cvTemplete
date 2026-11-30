@@ -7,14 +7,13 @@ import { fileURLToPath } from 'url';
 import mongoose from 'mongoose';
 import Resume from '../models/Resume.js';
 import CoverLetter from '../models/CoverLetter.js';
-import PurchaseRequest from '../models/PurchaseRequest.js';
 import { connectDB } from '../config/db.js';
 import { privateDir, PRIVATE_PREFIX } from '../utils/privateFiles.js';
 
 const uploadDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../uploads');
 
-const migrate = async (Model, field, prefix) => {
-  const docs = await Model.find({ [field]: { $regex: '^/uploads/[^/]+$' } }).select(field);
+const migrate = async (collection, field, prefix) => {
+  const docs = await collection.find({ [field]: { $regex: '^/uploads/[^/]+$' } }).toArray();
   let moved = 0;
   for (const doc of docs) {
     const oldName = path.basename(doc[field]);
@@ -23,17 +22,18 @@ const migrate = async (Model, field, prefix) => {
     const to = path.join(privateDir, newName);
     if (fs.existsSync(from)) fs.renameSync(from, to);
     if (!fs.existsSync(to)) continue;
-    await Model.updateOne({ _id: doc._id }, { [field]: `${PRIVATE_PREFIX}${newName}` }, { timestamps: false });
+    await collection.updateOne({ _id: doc._id }, { $set: { [field]: `${PRIVATE_PREFIX}${newName}` } });
     moved += 1;
   }
-  console.log(`${Model.modelName}: moved ${moved} of ${docs.length}`);
+  console.log(`${collection.collectionName}: moved ${moved} of ${docs.length}`);
 };
 
 try {
   await connectDB();
-  await migrate(Resume, 'thumbnailUrl', 'thumb');
-  await migrate(CoverLetter, 'thumbnailUrl', 'thumb');
-  await migrate(PurchaseRequest, 'receiptUrl', 'receipt');
+  await migrate(Resume.collection, 'thumbnailUrl', 'thumb');
+  await migrate(CoverLetter.collection, 'thumbnailUrl', 'thumb');
+  // Receipts from the removed payment system may still sit in the public folder.
+  await migrate(mongoose.connection.collection('purchaserequests'), 'receiptUrl', 'receipt');
 } finally {
   await mongoose.disconnect();
 }

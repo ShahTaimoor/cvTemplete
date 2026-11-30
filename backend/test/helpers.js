@@ -6,18 +6,16 @@ import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import User from '../src/models/User.js';
-import FreePeriod from '../src/models/FreePeriod.js';
 
 mongoose.set('bufferTimeoutMS', 500);
 
 export const id = () => new mongoose.Types.ObjectId();
 export const userId = id();
 
-export function signInAs(t, plan = 'premium') {
-  t.mock.method(FreePeriod, 'findOne', () => ({ lean: async () => null }));
+export function signInAs(t) {
   t.mock.method(User, 'findById', () => ({
     select: async () =>
-      User.hydrate({ _id: userId, name: 'Test', email: 'test@example.test', role: 'user', subscription: { plan } }),
+      User.hydrate({ _id: userId, name: 'Test', email: 'test@example.test', role: 'user' }),
   }));
 }
 

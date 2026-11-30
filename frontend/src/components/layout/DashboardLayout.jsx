@@ -3,44 +3,29 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FileText, PenLine, Mail, PanelLeftClose, PanelLeft, ShieldCheck, Landmark, Gift, MessageSquareQuote } from 'lucide-react';
+import { FileText, PenLine, Mail, PanelLeftClose, PanelLeft, MessageSquareQuote } from 'lucide-react';
 import { logoutUser } from '../../store/authSlice';
-import { adminAPI } from '../../services/api';
 import { overlayFade, drawerPanel, DURATION, EASE } from '../../lib/motion';
 import HamburgerIcon from '../common/HamburgerIcon';
 import DashboardGridIcon from '../common/DashboardGridIcon';
-import CrownSparkleIcon from '../common/CrownSparkleIcon';
 import LogOutSlideIcon from '../common/LogOutSlideIcon';
 
 const SIDEBAR_COLLAPSED_KEY = 'sidebarCollapsed';
 const EXPANDED_WIDTH = 256;
 const COLLAPSED_WIDTH = 80;
 
-// NavItem below calls every nav icon as `<Icon hovered={...} size={18} />` —
-// the hand-crafted icons (DashboardGridIcon, CreditCardShineIcon) use
-// `hovered` for their own Framer Motion hover animation. These two new nav
-// slots deliberately use plain, static lucide-react icons instead (per this
-// task's own instruction, not a hand-crafted animation), so they just
-// absorb and drop `hovered` rather than forwarding it onto the underlying
-// <svg>, where it would otherwise leak through lucide's own prop-spread as
-// an invalid DOM attribute.
+// NavItem below calls every nav icon as `<Icon hovered={...} size={18} />`.
+// DashboardGridIcon uses `hovered` for its own animation; these static
+// lucide-react wrappers drop it so it doesn't reach the <svg> as an invalid
+// DOM attribute.
 function FileTextNavIcon({ size }) {
   return <FileText size={size} />;
 }
 function MailNavIcon({ size }) {
   return <Mail size={size} />;
 }
-function ShieldCheckNavIcon({ size }) {
-  return <ShieldCheck size={size} />;
-}
-function GiftNavIcon({ size }) {
-  return <Gift size={size} />;
-}
 function ReviewsNavIcon({ size }) {
   return <MessageSquareQuote size={size} />;
-}
-function LandmarkNavIcon({ size }) {
-  return <Landmark size={size} />;
 }
 
 const NAV = [
@@ -50,13 +35,7 @@ const NAV = [
 ];
 
 // Appended to NAV only for super-admin accounts (see DashboardLayout).
-const PURCHASE_REQUESTS_PATH = '/admin/purchase-requests';
-const ADMIN_NAV = [
-  { to: PURCHASE_REQUESTS_PATH, label: 'Purchase Requests', icon: ShieldCheckNavIcon },
-  { to: '/admin/reviews', label: 'Reviews', icon: ReviewsNavIcon },
-  { to: '/admin/free-period', label: 'Free Period', icon: GiftNavIcon },
-  { to: '/admin/payment-settings', label: 'Payment Settings', icon: LandmarkNavIcon },
-];
+const ADMIN_NAV = [{ to: '/admin/reviews', label: 'Reviews', icon: ReviewsNavIcon }];
 
 // Keeps an element's live getBoundingClientRect in sync — used to position
 // portaled UI (the collapse toggle, collapsed-rail tooltips) against a real
@@ -132,7 +111,7 @@ function CollapsibleLabel({ collapsed, maxWidth = 160, className = '', children 
   );
 }
 
-// Each of these four own their own hover state and anchor ref locally —
+// Each of these own their own hover state and anchor ref locally —
 // hooks can't live inside renderNavAndFooter below, since it's a plain
 // function (not a component) called up to twice per render (desktop aside +
 // mobile drawer), which would violate the rules of hooks. The custom icons
@@ -140,7 +119,7 @@ function CollapsibleLabel({ collapsed, maxWidth = 160, className = '', children 
 // row/button/badge — not just the icon's own small bounding box — so
 // hovering anywhere on the control triggers its animation, matching how
 // these rows already highlight via their own hover: background classes.
-function NavItem({ to, label, Icon, active, onNavigate, collapsed, badge = 0 }) {
+function NavItem({ to, label, Icon, active, onNavigate, collapsed }) {
   const [hovered, setHovered] = useState(false);
   const ref = useRef(null);
   return (
@@ -151,47 +130,15 @@ function NavItem({ to, label, Icon, active, onNavigate, collapsed, badge = 0 }) 
         onClick={onNavigate}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        className={`relative flex items-center gap-3 rounded-lg text-sm font-medium transition-colors ${
+        className={`flex items-center gap-3 rounded-lg text-sm font-medium transition-colors ${
           collapsed ? 'justify-center px-2.5 py-2.5' : 'px-3 py-2.5'
         } ${active ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
       >
         <Icon hovered={hovered} size={18} />
         <CollapsibleLabel collapsed={collapsed}>{label}</CollapsibleLabel>
-        {badge > 0 && !collapsed && (
-          <span className="ml-auto inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
-            {badge > 99 ? '99+' : badge}
-          </span>
-        )}
-        {badge > 0 && collapsed && (
-          <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-brand-600" />
-        )}
       </Link>
       <SidebarTooltip anchorRef={ref} show={collapsed && hovered}>
         {label}
-        {badge > 0 ? ` (${badge})` : ''}
-      </SidebarTooltip>
-    </>
-  );
-}
-
-function PlanBadge({ plan, collapsed }) {
-  const [hovered, setHovered] = useState(false);
-  const ref = useRef(null);
-  return (
-    <>
-      <div
-        ref={ref}
-        className={`mb-3 flex items-center gap-2 rounded-lg bg-slate-50 ${collapsed ? 'justify-center p-2.5' : 'px-3 py-2'}`}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-      >
-        <CrownSparkleIcon hovered={hovered} size={16} className="shrink-0 text-brass" />
-        <CollapsibleLabel collapsed={collapsed} maxWidth={120} className="text-xs font-semibold capitalize text-slate-700">
-          {plan} plan
-        </CollapsibleLabel>
-      </div>
-      <SidebarTooltip anchorRef={ref} show={collapsed && hovered} className="capitalize">
-        {plan} plan
       </SidebarTooltip>
     </>
   );
@@ -256,30 +203,8 @@ export default function DashboardLayout({ children, fullHeight = false }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useSelector((s) => s.auth);
-  const plan = user?.subscription?.plan || 'free';
   const isSuperAdmin = user?.role === 'superadmin';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [pendingRequests, setPendingRequests] = useState(0);
-
-  // Keep the "Purchase Requests" badge roughly current for admins: refetch on
-  // mount and whenever the route changes (so approving/rejecting on that page
-  // and navigating away updates the count).
-  useEffect(() => {
-    if (!isSuperAdmin) return;
-    let cancelled = false;
-    adminAPI
-      .purchaseRequestCount()
-      .then(({ data }) => {
-        if (!cancelled) setPendingRequests(data?.pending || 0);
-      })
-      .catch(() => {
-        /* badge is best-effort */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isSuperAdmin, location.pathname]);
-
   const navItems = isSuperAdmin ? [...NAV, ...ADMIN_NAV] : NAV;
   const asideRef = useRef(null);
   const asideRect = useTrackedRect(asideRef);
@@ -333,7 +258,6 @@ export default function DashboardLayout({ children, fullHeight = false }) {
             active={isActive(to)}
             onNavigate={onNavigate}
             collapsed={collapsed}
-            badge={to === PURCHASE_REQUESTS_PATH ? pendingRequests : 0}
           />
         ))}
         {location.pathname.startsWith('/builder') && (
@@ -345,7 +269,6 @@ export default function DashboardLayout({ children, fullHeight = false }) {
       </nav>
 
       <div className={`border-t border-slate-200 ${collapsed ? 'p-2' : 'p-4'}`}>
-        <PlanBadge plan={plan} collapsed={collapsed} />
         {!collapsed && <p className="mb-2 truncate px-3 text-xs text-slate-500">{user?.email}</p>}
         <SignOutButton onSignOut={handleSignOut} collapsed={collapsed} />
       </div>

@@ -43,11 +43,9 @@ export default function ResumesPage() {
   const confirmDialog = useConfirm();
   const toast = useToast();
   const { list } = useSelector((s) => s.resume);
-  const { user } = useSelector((s) => s.auth);
   const { items: templates } = useSelector((s) => s.templates);
   const [showNew, setShowNew] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState('classic-blue');
-  const plan = user?.subscription?.plan || 'free';
 
   // Start true (not derived from list.length, which is `[]` whether "still
   // loading" or "genuinely empty") and flip false once each fetch has
@@ -77,20 +75,14 @@ export default function ResumesPage() {
     setGridKey((k) => k + 1);
   }
 
-  // Guards against dispatching the same fetch twice for the same (dispatch,
-  // plan) pair — most notably React StrictMode's dev-only mount→cleanup→
-  // mount double-invoke, which would otherwise fire fetchResumes() twice
-  // ~200ms apart and briefly race two overlapping list updates. A genuine
-  // remount (e.g. leaving and returning to the route) gets a fresh ref and
-  // still fetches normally; a real plan change still refetches too, since
-  // that changes the guarded key.
-  const fetchedForPlanRef = useRef(null);
+  // The ref stops React StrictMode's dev-only double mount from fetching twice.
+  const fetchedRef = useRef(false);
   useEffect(() => {
-    if (fetchedForPlanRef.current === plan) return;
-    fetchedForPlanRef.current = plan;
+    if (fetchedRef.current) return;
+    fetchedRef.current = true;
     dispatch(fetchResumes()).finally(() => setResumesLoaded(true));
     dispatch(fetchTemplates()).finally(() => setTemplatesLoaded(true));
-  }, [dispatch, plan]);
+  }, [dispatch]);
 
   const createResume = async () => {
     try {
@@ -132,7 +124,7 @@ export default function ResumesPage() {
       const { data } = await coverLetterAPI.create({ resumeId });
       navigate(`/cover-letter/${data._id}`);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Premium required for cover letters');
+      toast.error(err.response?.data?.message || 'Could not create cover letter');
     }
   };
 
@@ -182,7 +174,7 @@ export default function ResumesPage() {
               templates={templates}
               loading={!templatesLoaded}
               selectedSlug={selectedSlug}
-              onSelect={(tpl) => !tpl.locked && setSelectedSlug(tpl.slug)}
+              onSelect={(tpl) => setSelectedSlug(tpl.slug)}
               onClose={() => setShowNew(false)}
               onCreate={createResume}
               isFirstResume={list.length === 0}
@@ -218,9 +210,9 @@ export default function ResumesPage() {
                   actions={[
                     { icon: Pencil, label: 'Edit', to: `/builder/${r._id}`, variant: 'primary' },
                     { icon: Copy, label: 'Duplicate', onClick: () => duplicateResume(r._id, r.title) },
-                    plan === 'premium' && { icon: Mail, label: 'Cover letter', onClick: () => newCoverLetter(r._id) },
+                    { icon: Mail, label: 'Cover letter', onClick: () => newCoverLetter(r._id) },
                     { icon: Trash2, label: 'Delete', onClick: () => deleteResume(r._id), variant: 'danger' },
-                  ].filter(Boolean)}
+                  ]}
                 />
               </motion.article>
             ))}

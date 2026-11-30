@@ -3,14 +3,13 @@ import assert from 'node:assert/strict';
 import { id, userId, signInAs, serve } from './helpers.js';
 import Resume from '../src/models/Resume.js';
 import CoverLetter from '../src/models/CoverLetter.js';
+import Template from '../src/models/Template.js';
 import resumeRoutes from '../src/routes/resumeRoutes.js';
 import coverLetterRoutes from '../src/routes/coverLetterRoutes.js';
 
 const stubSave = (t, Model) => t.mock.method(Model.prototype, 'save', async function save() { return this; });
 const resumeDoc = (extra) => Resume.hydrate({ _id: id(), user: userId, title: 'CV', templateSlug: 'classic-blue', isPublic: false, ...extra });
 
-// The plan override in utils/freePeriod.js currently makes everyone premium,
-// so these cover what is reachable today plus the publishing rule itself.
 test('PUT /:id cannot publish a resume', async (t) => {
   signInAs(t);
   const doc = resumeDoc();
@@ -82,3 +81,23 @@ for (const [name, Model, router, path] of [
     assert.equal((await call('POST', `/${id()}/duplicate`, {})).status, 404);
   });
 }
+
+test('a signed-in user can use any template, colour and contact field', async (t) => {
+  signInAs(t);
+  const doc = resumeDoc();
+  const template = Template.hydrate({ _id: id(), slug: 'any-template' });
+  t.mock.method(Resume, 'findOne', async () => doc);
+  t.mock.method(Template, 'findOne', async () => template);
+  stubSave(t, Resume);
+  const call = await serve(t, resumeRoutes);
+  const res = await call('PUT', `/${doc._id}`, {
+    templateSlug: 'any-template',
+    theme: { primaryColor: '#123456' },
+    personal: { email: 'a@example.test', phone: '123' },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.templateSlug, 'any-template');
+  assert.equal(res.body.theme.primaryColor, '#123456');
+  assert.equal(res.body.personal.email, 'a@example.test');
+  assert.equal((await call('POST', `/${doc._id}/ats-check`, {})).status, 200);
+});

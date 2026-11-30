@@ -21,7 +21,6 @@ import { doubleCsrfProtection, generateCsrfToken } from './config/csrf.js';
 import authRoutes from './routes/authRoutes.js';
 import templateRoutes from './routes/templateRoutes.js';
 import resumeRoutes from './routes/resumeRoutes.js';
-import subscriptionRoutes from './routes/subscriptionRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
@@ -86,7 +85,7 @@ app.use('/api', (req, res, next) => {
 // Validates the x-csrf-token header against the cookie for POST/PUT/PATCH/
 // DELETE; GET/HEAD/OPTIONS pass through untouched (csrf-csrf's default).
 app.use('/api', doubleCsrfProtection);
-// Thumbnails and payment receipts: signed, expiring links only.
+// Thumbnails: signed, expiring links only.
 app.get('/uploads/private/:name', servePrivateFile);
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
@@ -102,7 +101,7 @@ app.get('/api', (_req, res) => {
   res.json({
     status: 'ok',
     message: 'CV Builder API is running',
-    endpoints: ['/api/health', '/api/auth', '/api/templates', '/api/resumes', '/api/subscriptions', '/api/admin', '/api/upload', '/api/public', '/api/print', '/api/cover-letters'],
+    endpoints: ['/api/health', '/api/auth', '/api/templates', '/api/resumes', '/api/admin', '/api/upload', '/api/public', '/api/print', '/api/cover-letters'],
   });
 });
 
@@ -123,7 +122,6 @@ app.get('/api/csrf-token', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/templates', templateRoutes);
 app.use('/api/resumes', resumeRoutes);
-app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/public', publicRoutes);

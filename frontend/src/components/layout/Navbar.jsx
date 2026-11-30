@@ -13,7 +13,7 @@ export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // This Navbar is shared across every public page (Landing, Pricing,
+  // This Navbar is shared across every public page (Landing,
   // Share), but the scroll-reactive transparent-to-solid treatment is a
   // Landing-page-specific first-impression effect, not a site-wide nav
   // behavior change — so it's gated to '/' only. Every other page keeps

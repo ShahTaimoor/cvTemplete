@@ -25,7 +25,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <AuthSplitLayout title="Create your account" subtitle="Start free. Upgrade when you need more templates.">
+    <AuthSplitLayout title="Create your account" subtitle="Free to use, with every template and feature included.">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         {error && (
           <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">

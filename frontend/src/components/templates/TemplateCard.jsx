@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
-import { Check, Lock } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Check } from 'lucide-react';
 import { getTemplatePreset } from '../../config/templates';
 import TemplateThumbnail from './TemplateThumbnail';
 import Skeleton from '../common/Skeleton';
@@ -26,31 +25,31 @@ export default function TemplateCard({ template, onSelect, selected }) {
   const headerBg = preset.primary || '#2563eb';
 
   const handleClick = () => {
-    if (template.locked || !onSelect) return;
+    if (!onSelect) return;
     onSelect(template);
   };
 
   return (
     <motion.div
-      whileHover={{ scale: template.locked ? 1 : 1.02 }}
-      role={!template.locked && onSelect ? 'button' : undefined}
-      tabIndex={!template.locked && onSelect ? 0 : undefined}
+      whileHover={{ scale: 1.02 }}
+      role={onSelect ? 'button' : undefined}
+      tabIndex={onSelect ? 0 : undefined}
       onClick={handleClick}
       onKeyDown={(e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && !template.locked) {
+        if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           handleClick();
         }
       }}
       className={`relative rounded-xl overflow-hidden border-2 transition bg-white text-left w-full ${
-        template.locked ? 'cursor-default' : onSelect ? 'cursor-pointer' : ''
+        onSelect ? 'cursor-pointer' : ''
       } ${
         selected
           ? 'border-brand-500 ring-2 ring-brand-500/25'
           : 'border-slate-200 hover:border-slate-300'
       }`}
     >
-      {!template.locked && onSelect && (
+      {onSelect && (
         <div
           className={`absolute top-2 right-2 z-20 w-6 h-6 rounded-md flex items-center justify-center border-2 transition ${
             selected
@@ -76,25 +75,6 @@ export default function TemplateCard({ template, onSelect, selected }) {
           </h3>
         </div>
       </div>
-
-      {template.locked && (
-        <div
-          className="absolute inset-0 backdrop-blur-sm bg-slate-900/70 flex flex-col items-center justify-center gap-2 z-10"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Lock className="text-brass" size={28} />
-          <p className="text-xs text-slate-300 text-center px-2">
-            {template.lockReason || 'Upgrade to unlock'}
-          </p>
-          <Link
-            to="/pricing"
-            className="text-xs bg-brass hover:bg-brass/90 text-brand-700 font-semibold px-3 py-1.5 rounded-lg"
-            onClick={(e) => e.stopPropagation()}
-          >
-            Upgrade to Unlock
-          </Link>
-        </div>
-      )}
     </motion.div>
   );
 }

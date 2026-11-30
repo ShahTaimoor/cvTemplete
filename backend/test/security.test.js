@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { signPrivateUrl, isValidPrivateRequest, PRIVATE_PREFIX } from '../src/utils/privateFiles.js';
 import { createPrintToken, verifyPrintToken, verifyCoverLetterPrintToken } from '../src/utils/printToken.js';
-import { requirePlan } from '../src/middleware/requirePlan.js';
 import Resume from '../src/models/Resume.js';
 
 const parts = (url) => {
@@ -35,15 +34,4 @@ test('print tokens are bound to one document and one type', () => {
   assert.equal(verifyPrintToken(token, 'r1').userId, 'u1');
   assert.throws(() => verifyPrintToken(token, 'r2'));
   assert.throws(() => verifyCoverLetterPrintToken(token, 'r1'));
-});
-
-test('requirePlan blocks lower plans', () => {
-  let status;
-  let passed = false;
-  const res = { status: (s) => ((status = s), { json: () => {} }) };
-  const guard = requirePlan(['premium'], 'no');
-  guard({ user: { subscription: { plan: 'free' } } }, res, () => (passed = true));
-  assert.deepEqual([status, passed], [403, false]);
-  guard({ user: { subscription: { plan: 'premium' } } }, res, () => (passed = true));
-  assert.ok(passed);
 });

@@ -6,9 +6,8 @@ import { fileURLToPath } from 'url';
 import { v4 as uuidv4 } from 'uuid';
 import sharp from 'sharp';
 import { protect } from '../middleware/auth.js';
-import { uploadImage, uploadReceipt, isCloudinaryConfigured } from '../services/cloudinaryService.js';
+import { uploadImage, isCloudinaryConfigured } from '../services/cloudinaryService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { privateDir, PRIVATE_PREFIX } from '../utils/privateFiles.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadDir = path.join(__dirname, '../../uploads');
@@ -80,54 +79,38 @@ const upload = multer({
 
 const router = express.Router();
 
-// Shared handler for the single-image upload endpoints below. `cloudUploader`
-// is the cloudinaryService function to use when Cloudinary is configured
-// (they differ only in transform/folder); the local-disk fallback is
-// identical for all of them.
-const handleImageUpload = (cloudUploader, { privatePrefix } = {}) =>
-  asyncHandler(async (req, res) => {
-    if (!req.file) {
-      return res.status(400).json({ message: 'No file uploaded' });
+router.post('/photo', protect, upload.single('photo'), asyncHandler(async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: 'No file uploaded' });
+  }
+
+  // fileFilter only checked the client-reported Content-Type. Verify the
+  // bytes actually on disk are a real image of an allowed type before doing
+  // anything else with the file (e.g. before ever handing it to Cloudinary
+  // or serving it back from /uploads).
+  const realType = detectRealImageType(req.file.path);
+  if (!realType) {
+    fs.unlinkSync(req.file.path);
+    return res.status(400).json({ message: 'File content does not match an allowed image type' });
+  }
+
+  try {
+    // Every upload is re-encoded as WebP (smaller files, same look). The
+    // original is replaced by the .webp before it goes to Cloudinary/disk.
+    const webpPath = path.join(uploadDir, `${uuidv4()}.webp`);
+    await sharp(req.file.path, { animated: true }).rotate().webp({ quality: 82 }).toFile(webpPath);
+    fs.unlinkSync(req.file.path);
+
+    if (isCloudinaryConfigured()) {
+      const url = await uploadImage(webpPath);
+      fs.unlinkSync(webpPath);
+      return res.json({ url });
     }
-
-    // fileFilter only checked the client-reported Content-Type. Verify the
-    // bytes actually on disk are a real image of an allowed type before doing
-    // anything else with the file (e.g. before ever handing it to Cloudinary
-    // or serving it back from /uploads).
-    const realType = detectRealImageType(req.file.path);
-    if (!realType) {
-      fs.unlinkSync(req.file.path);
-      return res.status(400).json({ message: 'File content does not match an allowed image type' });
-    }
-
-    try {
-      // Every upload is re-encoded as WebP (smaller files, same look). The
-      // original is replaced by the .webp before it goes to Cloudinary/disk.
-      const webpPath = path.join(uploadDir, `${uuidv4()}.webp`);
-      await sharp(req.file.path, { animated: true }).rotate().webp({ quality: 82 }).toFile(webpPath);
-      fs.unlinkSync(req.file.path);
-
-      if (isCloudinaryConfigured()) {
-        const url = await cloudUploader(webpPath);
-        fs.unlinkSync(webpPath);
-        return res.json({ url });
-      }
-      let localUrl = `/uploads/${path.basename(webpPath)}`;
-      if (privatePrefix) {
-        const name = `${privatePrefix}-${path.basename(webpPath)}`;
-        fs.renameSync(webpPath, path.join(privateDir, name));
-        localUrl = `${PRIVATE_PREFIX}${name}`;
-      }
-      res.json({ url: localUrl, note: 'Local storage — configure Cloudinary for production' });
-    } catch (err) {
-      if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-      res.status(500).json({ message: err.message });
-    }
-  });
-
-router.post('/photo', protect, upload.single('photo'), handleImageUpload(uploadImage));
-
-// Payment screenshot for a plan purchase request (see subscriptionRoutes.js).
-router.post('/receipt', protect, upload.single('receipt'), handleImageUpload(uploadReceipt, { privatePrefix: 'receipt' }));
+    res.json({ url: `/uploads/${path.basename(webpPath)}`, note: 'Local storage — configure Cloudinary for production' });
+  } catch (err) {
+    if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    res.status(500).json({ message: err.message });
+  }
+}));
 
 export default router;

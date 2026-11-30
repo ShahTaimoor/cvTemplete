@@ -64,7 +64,6 @@ export default function BuilderPage() {
   const confirmDialog = useConfirm();
   const toast = useToast();
   const { current, saving, lastSaved, error: saveError } = useSelector((s) => s.resume);
-  const { user } = useSelector((s) => s.auth);
   const { items: templates } = useSelector((s) => s.templates);
   const [localResume, setLocalResume] = useState(null);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -75,8 +74,6 @@ export default function BuilderPage() {
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [exporting, setExporting] = useState(false);
   const previewRef = useRef(null);
-
-  const plan = user?.subscription?.plan || 'free';
 
   const getPreviewEl = () =>
     previewRef.current?.querySelector('[data-print-root]') || previewRef.current;
@@ -89,10 +86,6 @@ export default function BuilderPage() {
     dispatch(fetchTemplates());
     resumeAPI.versions(id).then((r) => setVersions(r.data)).catch(() => {});
   }, [id, dispatch]);
-
-  useEffect(() => {
-    dispatch(fetchTemplates());
-  }, [plan, dispatch]);
 
   // Regenerate the Dashboard card thumbnail on the way out, not on every
   // autosave — the cleanup here fires once when this resume's Builder is
@@ -136,7 +129,6 @@ export default function BuilderPage() {
 
   const applyTemplate = useCallback(
     (template) => {
-      if (template.locked) return;
       const preset = getTemplatePreset(template.slug);
       setLocalResume((prev) => {
         if (!prev) return prev;
@@ -248,7 +240,7 @@ export default function BuilderPage() {
       const { data } = await coverLetterAPI.create({ resumeId: id });
       window.location.href = `/cover-letter/${data._id}`;
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Cover letter requires Premium');
+      toast.error(err.response?.data?.message || 'Could not create cover letter');
     }
   };
 
@@ -267,7 +259,7 @@ export default function BuilderPage() {
       navigator.clipboard.writeText(data.shareUrl);
       toast.success('Share link copied!');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Share requires Premium');
+      toast.error(err.response?.data?.message || 'Could not create share link');
     }
   };
 
@@ -331,21 +323,15 @@ export default function BuilderPage() {
           >
             <MotionIcon><LineChart size={14} /></MotionIcon> Analytics
           </Button>
-          {['pro', 'premium'].includes(plan) && (
-            <Button onClick={runAts} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
-              <MotionIcon><BarChart3 size={14} /></MotionIcon> ATS
-            </Button>
-          )}
-          {plan === 'premium' && (
-            <Button onClick={shareResume} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
-              <MotionIcon><Share2 size={14} /></MotionIcon> Share
-            </Button>
-          )}
-          {plan === 'premium' && (
-            <Button onClick={createCoverLetter} variant="secondary" className="!py-1.5 !px-2 sm:!px-3 gap-1 text-xs sm:text-sm">
-              <MotionIcon><Mail size={14} /></MotionIcon> <span className="hidden sm:inline">Cover</span>
-            </Button>
-          )}
+          <Button onClick={runAts} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
+            <MotionIcon><BarChart3 size={14} /></MotionIcon> ATS
+          </Button>
+          <Button onClick={shareResume} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
+            <MotionIcon><Share2 size={14} /></MotionIcon> Share
+          </Button>
+          <Button onClick={createCoverLetter} variant="secondary" className="!py-1.5 !px-2 sm:!px-3 gap-1 text-xs sm:text-sm">
+            <MotionIcon><Mail size={14} /></MotionIcon> <span className="hidden sm:inline">Cover</span>
+          </Button>
           <Button
             onClick={downloadPdf}
             disabled={exporting}
@@ -435,7 +421,7 @@ export default function BuilderPage() {
             </>
           ) : (
             <div className="flex-1 overflow-y-auto p-4 min-h-0">
-              <ResumeForm resume={localResume} onUpdate={handleUpdate} userPlan={plan} />
+              <ResumeForm resume={localResume} onUpdate={handleUpdate} />
             </div>
           )}
         </div>
@@ -456,7 +442,7 @@ export default function BuilderPage() {
 
       <AnimatePresence>
         {showAnalytics && (
-          <AnalyticsModal resumeId={id} plan={plan} onClose={() => setShowAnalytics(false)} />
+          <AnalyticsModal resumeId={id} onClose={() => setShowAnalytics(false)} />
         )}
       </AnimatePresence>
     </div>

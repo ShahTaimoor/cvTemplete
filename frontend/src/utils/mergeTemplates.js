@@ -1,13 +1,7 @@
 import { TEMPLATE_CATALOG } from '../config/templateCatalog.js';
 
-const PLAN_ORDER = ['free', 'basic', 'pro', 'premium'];
-
-function planCanUse(userPlan, required) {
-  return PLAN_ORDER.indexOf(userPlan) >= PLAN_ORDER.indexOf(required || 'free');
-}
-
 /** Ensure UI shows full catalog even if DB seed is outdated */
-export function mergeTemplatesWithCatalog(apiTemplates = [], userPlan = 'free') {
+export function mergeTemplatesWithCatalog(apiTemplates = []) {
   const bySlug = new Map();
 
   apiTemplates.forEach((t) => {
@@ -16,7 +10,6 @@ export function mergeTemplatesWithCatalog(apiTemplates = [], userPlan = 'free') 
 
   TEMPLATE_CATALOG.forEach((cat) => {
     const existing = bySlug.get(cat.slug);
-    const locked = !planCanUse(userPlan, cat.planRequired);
     const merged = {
       ...(existing || {}),
       _id: existing?._id || cat.slug,
@@ -29,10 +22,6 @@ export function mergeTemplatesWithCatalog(apiTemplates = [], userPlan = 'free') 
       region: cat.region,
       flag: cat.flag,
       sortOrder: cat.sortOrder,
-      isPremium: cat.isPremium,
-      planRequired: cat.planRequired,
-      locked,
-      lockReason: locked ? `Requires ${cat.planRequired} plan or higher` : null,
       defaultTheme: {
         primaryColor: cat.primary,
         secondaryColor: cat.secondary,

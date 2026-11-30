@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useSelector } from 'react-redux';
 import { AnimatePresence } from 'framer-motion';
 import { AlertCircle, CheckCircle, Download, History, LineChart, Share2, Trash2 } from 'lucide-react';
 import { coverLetterAPI, downloadBlob } from '../services/api';
@@ -78,8 +77,6 @@ export default function CoverLetterPage() {
   const navigate = useNavigate();
   const confirmDialog = useConfirm();
   const toast = useToast();
-  const { user } = useSelector((s) => s.auth);
-  const plan = user?.subscription?.plan || 'free';
   const [letter, setLetter] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -92,10 +89,9 @@ export default function CoverLetterPage() {
   const [showAnalytics, setShowAnalytics] = useState(false);
 
   useEffect(() => {
-    if (plan !== 'premium') return;
     coverLetterAPI.get(id).then((r) => setLetter(r.data)).catch(() => setLoadError(true));
     coverLetterAPI.versions(id).then((r) => setVersions(r.data)).catch(() => {});
-  }, [id, plan]);
+  }, [id]);
 
   // Matches BuilderPage.jsx's thumbnail-regeneration effect exactly (Resume's
   // Builder-exit trigger for its Dashboard card thumbnail): regenerate on
@@ -225,20 +221,6 @@ export default function CoverLetterPage() {
     toast.success('Cover letter deleted');
     navigate('/cover-letters');
   };
-
-  if (plan !== 'premium') {
-    return (
-      <DashboardLayout>
-        <div className="max-w-lg mx-auto py-16 text-center px-4">
-          <h1 className="text-xl font-bold text-slate-900 mb-2">Cover letters — Premium</h1>
-          <p className="text-slate-600 mb-4">Upgrade to Premium to create matching cover letters.</p>
-          <Link to="/pricing" className="text-brand-600 font-semibold hover:underline">
-            View plans
-          </Link>
-        </div>
-      </DashboardLayout>
-    );
-  }
 
   if (loadError) {
     return (
@@ -424,7 +406,7 @@ export default function CoverLetterPage() {
 
       <AnimatePresence>
         {showAnalytics && (
-          <AnalyticsModal coverLetterId={id} plan={plan} onClose={() => setShowAnalytics(false)} />
+          <AnalyticsModal coverLetterId={id} onClose={() => setShowAnalytics(false)} />
         )}
       </AnimatePresence>
     </DashboardLayout>

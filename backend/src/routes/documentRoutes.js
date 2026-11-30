@@ -30,8 +30,6 @@ export function addDocumentRoutes(router, {
   notFound,
   sharePath,
   generateThumbnail,
-  shareGuards = [],
-  analyticsGuards = [],
 }) {
   const findOwned = (req) => Model.findOne({ _id: req.params.id, user: req.user._id });
   const missing = (res, message = notFound) => res.status(404).json({ message });
@@ -83,7 +81,7 @@ export function addDocumentRoutes(router, {
     res.json(doc);
   }));
 
-  router.post('/:id/share', ...shareGuards, asyncHandler(async (req, res) => {
+  router.post('/:id/share', asyncHandler(async (req, res) => {
     const doc = await findOwned(req);
     if (!doc) return missing(res);
     doc.isPublic = true;
@@ -92,7 +90,7 @@ export function addDocumentRoutes(router, {
     res.json({ shareUrl: `${base}${sharePath}/${doc.shareToken}` });
   }));
 
-  router.get('/:id/analytics', ...analyticsGuards, asyncHandler(async (req, res) => {
+  router.get('/:id/analytics', asyncHandler(async (req, res) => {
     const doc = await findOwned(req).select('_id');
     if (!doc) return missing(res);
 

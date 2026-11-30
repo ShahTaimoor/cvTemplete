@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ResponsiveContainer,
@@ -11,7 +10,7 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import { Eye, Download, Lock, X } from 'lucide-react';
+import { Eye, Download, X } from 'lucide-react';
 import { resumeAPI, coverLetterAPI } from '../../services/api';
 import { staggerContainer, staggerItem } from '../../lib/motion';
 import Modal from '../ui/Modal';
@@ -31,43 +30,15 @@ const formatTooltipLabel = (dateStr) =>
     timeZone: 'UTC',
   });
 
-function LockedState({ isCoverLetter }) {
-  const planLabel = isCoverLetter ? 'Premium plan' : 'Pro plan or higher';
-  const contentLabel = isCoverLetter ? 'cover letter' : 'resume';
-  return (
-    <div className="flex flex-col items-center justify-center text-center py-12 px-6">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-900/90 mb-4">
-        <Lock className="text-amber-400" size={26} />
-      </span>
-      <h3 className="font-semibold text-slate-900 capitalize">{contentLabel} analytics requires {planLabel}</h3>
-      <p className="text-sm text-slate-500 mt-1.5 max-w-sm">
-        See how many people view your shared {contentLabel} and how often it's downloaded, with a 30-day trend.
-      </p>
-      <Link
-        to="/pricing"
-        className="mt-5 text-sm bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-4 py-2 rounded-lg"
-      >
-        Upgrade to Unlock
-      </Link>
-    </div>
-  );
-}
-
 // `coverLetterId` is the Cover Letter equivalent of `resumeId` — pass
-// exactly one. Cover Letters are Premium-only end to end (see
-// CoverLetterPage.jsx's own page-level gate), a strictly higher bar than
-// Resume's Pro-or-higher, so `unlocked` below still holds for both: any
-// plan that can even reach this modal for a cover letter is already
-// Premium, which satisfies the same ['pro','premium'] check.
-export default function AnalyticsModal({ resumeId, coverLetterId, plan, onClose }) {
+// exactly one.
+export default function AnalyticsModal({ resumeId, coverLetterId, onClose }) {
   const isCoverLetter = Boolean(coverLetterId);
   const itemId = coverLetterId || resumeId;
-  const unlocked = ['pro', 'premium'].includes(plan);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!unlocked) return;
     let cancelled = false;
     const fetcher = isCoverLetter ? coverLetterAPI.analytics(itemId) : resumeAPI.analytics(itemId);
     fetcher
@@ -80,7 +51,7 @@ export default function AnalyticsModal({ resumeId, coverLetterId, plan, onClose 
     return () => {
       cancelled = true;
     };
-  }, [itemId, isCoverLetter, unlocked]);
+  }, [itemId, isCoverLetter]);
 
   return (
     <Modal onClose={onClose} labelledBy="analytics-modal-title" className="max-w-2xl max-h-[90vh] flex flex-col">
@@ -99,17 +70,15 @@ export default function AnalyticsModal({ resumeId, coverLetterId, plan, onClose 
       </div>
 
       <div className="flex-1 overflow-y-auto p-6">
-        {!unlocked && <LockedState isCoverLetter={isCoverLetter} />}
-
-        {unlocked && error && (
+        {error && (
           <p className="text-sm text-red-600 text-center py-12">{error}</p>
         )}
 
-        {unlocked && !error && !data && (
+        {!error && !data && (
           <p className="text-sm text-slate-500 text-center py-12">Loading analytics...</p>
         )}
 
-        {unlocked && !error && data && (
+        {!error && data && (
           <>
             <motion.div
               className="grid grid-cols-2 gap-4 mb-6"

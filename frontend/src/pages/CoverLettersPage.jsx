@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 import { Trash2, Copy, Mail, Pencil } from 'lucide-react';
 import { coverLetterAPI } from '../services/api';
@@ -85,15 +84,12 @@ export default function CoverLettersPage() {
   const navigate = useNavigate();
   const confirmDialog = useConfirm();
   const toast = useToast();
-  const { user } = useSelector((s) => s.auth);
-  const plan = user?.subscription?.plan || 'free';
   const [coverLetters, setCoverLetters] = useState([]);
   const [coverLettersLoaded, setCoverLettersLoaded] = useState(false);
 
   useEffect(() => {
-    if (plan !== 'premium') return;
     coverLetterAPI.list().then((r) => setCoverLetters(r.data)).catch(() => {}).finally(() => setCoverLettersLoaded(true));
-  }, [plan]);
+  }, []);
 
   // Thumbnail generation (on editor-exit, or the self-healing retry below)
   // is fire-and-forget and takes a few seconds — mirrors ResumesPage.jsx's
@@ -218,20 +214,6 @@ export default function CoverLettersPage() {
     gridTopRef.current?.scrollIntoView({ block: 'nearest' });
   }, [currentPage]);
   const pageItems = coverLetters.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-
-  if (plan !== 'premium') {
-    return (
-      <DashboardLayout>
-        <div className="max-w-lg mx-auto py-16 text-center px-4">
-          <h1 className="text-xl font-bold text-slate-900 mb-2">Cover letters — Premium</h1>
-          <p className="text-slate-600 mb-4">Upgrade to Premium to create matching cover letters.</p>
-          <Link to="/pricing" className="text-brand-600 font-semibold hover:underline">
-            View plans
-          </Link>
-        </div>
-      </DashboardLayout>
-    );
-  }
 
   return (
     <DashboardLayout>

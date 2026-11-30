@@ -29,8 +29,6 @@ const seed = async () => {
         name: t.name,
         layout: t.layout,
         sortOrder: t.sortOrder,
-        isPremium: t.isPremium,
-        planRequired: t.planRequired,
         category: t.category,
         defaultTheme: defaultTheme(t),
         isActive: true,
