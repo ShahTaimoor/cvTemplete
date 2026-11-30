@@ -4,6 +4,8 @@ import DashboardLayout from '../components/layout/DashboardLayout';
 import Skeleton from '../components/common/Skeleton';
 import { adminAPI } from '../services/api';
 import { useToast } from '../hooks/useToast';
+import Button from '../components/ui/Button';
+import { Input } from '../components/ui/Field';
 
 // ISO string -> value for <input type="datetime-local"> (browser local time).
 const toInputValue = (iso) => {
@@ -132,32 +134,30 @@ export default function AdminFreePeriodPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="app-label" htmlFor="fp-from">Free from</label>
-                <input
+                <Input
                   id="fp-from"
                   type="datetime-local"
                   value={startsAt}
                   onChange={(e) => setStartsAt(e.target.value)}
-                  className="app-input"
                 />
               </div>
               <div>
                 <label className="app-label" htmlFor="fp-to">Free until</label>
-                <input
+                <Input
                   id="fp-to"
                   type="datetime-local"
                   value={endsAt}
                   min={startsAt || undefined}
                   onChange={(e) => setEndsAt(e.target.value)}
-                  className="app-input"
                 />
               </div>
             </div>
 
             <div className="flex justify-end">
-              <button type="submit" className="app-btn-primary gap-2" disabled={saving}>
+              <Button type="submit" className="gap-2" disabled={saving}>
                 {saving && <Loader2 size={16} className="animate-spin" />}
                 {saving ? 'Saving…' : 'Save'}
-              </button>
+              </Button>
             </div>
           </form>
         )}

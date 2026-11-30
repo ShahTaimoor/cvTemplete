@@ -3,6 +3,8 @@ import { Star, Loader2, ImagePlus } from 'lucide-react';
 import { uploadAPI } from '../../services/api';
 import { useToast } from '../../hooks/useToast';
 import { Avatar } from './reviewUtils';
+import Button from '../ui/Button';
+import { Input, Textarea } from '../ui/Field';
 
 // Shared by the landing-page "Write a review" modal and the admin editor.
 export default function ReviewForm({ initial, saving, submitLabel = 'Submit', onCancel, onSave }) {
@@ -54,15 +56,14 @@ export default function ReviewForm({ initial, saving, submitLabel = 'Submit', on
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="app-label" htmlFor="rv-name">Name</label>
-          <input id="rv-name" className="app-input" value={form.name} onChange={set('name')} maxLength={80} required />
+          <Input id="rv-name" value={form.name} onChange={set('name')} maxLength={80} required />
         </div>
         <div>
           <label className="app-label" htmlFor="rv-role">
             Role / company <span className="text-slate-400 font-normal">(optional)</span>
           </label>
-          <input
+          <Input
             id="rv-role"
-            className="app-input"
             value={form.role}
             onChange={set('role')}
             maxLength={80}
@@ -84,18 +85,18 @@ export default function ReviewForm({ initial, saving, submitLabel = 'Submit', on
 
       <div>
         <label className="app-label" htmlFor="rv-text">Your review</label>
-        <textarea id="rv-text" className="app-input min-h-[110px]" value={form.text} onChange={set('text')} maxLength={600} required />
+        <Textarea id="rv-text" className="min-h-[110px]" value={form.text} onChange={set('text')} maxLength={600} required />
         <p className="text-xs text-slate-400 text-right mt-1">{form.text.length}/600</p>
       </div>
 
       <div className="flex justify-end gap-2">
         {onCancel && (
-          <button type="button" className="app-btn-secondary" onClick={onCancel}>Cancel</button>
+          <Button variant="secondary" onClick={onCancel}>Cancel</Button>
         )}
-        <button type="submit" className="app-btn-primary gap-2" disabled={saving || uploading}>
+        <Button type="submit" className="gap-2" disabled={saving || uploading}>
           {saving && <Loader2 size={16} className="animate-spin" />}
           {submitLabel}
-        </button>
+        </Button>
       </div>
     </form>
   );

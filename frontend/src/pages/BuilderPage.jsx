@@ -18,6 +18,7 @@ import { exportElementToPng } from '../utils/exportPreview';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import MotionIcon from '../components/common/MotionIcon';
 import Skeleton from '../components/common/Skeleton';
+import Button from '../components/ui/Button';
 
 // Shape-matched placeholder for the initial resume-fetch loading state
 // below (`if (!localResume)`) — mirrors the real header bar (back link +
@@ -306,8 +307,7 @@ export default function BuilderPage() {
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
+          <Button
             onClick={() => {
               const next = !showTemplates;
               setShowTemplates(next);
@@ -316,48 +316,46 @@ export default function BuilderPage() {
                 setMobileTab('edit');
               }
             }}
-            className={`!py-1.5 !px-2 sm:!px-3 text-xs sm:text-sm gap-1 ${
-              showTemplates ? 'app-btn-primary' : 'app-btn-secondary'
-            }`}
+            variant={showTemplates ? 'primary' : 'secondary'}
+            className="!py-1.5 !px-2 sm:!px-3 text-xs sm:text-sm gap-1"
           >
             <MotionIcon><LayoutTemplate size={14} /></MotionIcon> <span className="hidden sm:inline">Templates</span>
-          </button>
-          <button type="button" onClick={() => setShowVersions(!showVersions)} className="app-btn-secondary !py-1.5 !px-2 sm:!px-3">
+          </Button>
+          <Button onClick={() => setShowVersions(!showVersions)} variant="secondary" className="!py-1.5 !px-2 sm:!px-3">
             <MotionIcon><History size={14} /></MotionIcon>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             onClick={() => setShowAnalytics(true)}
-            className="hidden sm:flex app-btn-secondary !py-1.5 gap-1 text-sm"
+            variant="secondary"
+            className="hidden sm:flex !py-1.5 gap-1 text-sm"
           >
             <MotionIcon><LineChart size={14} /></MotionIcon> Analytics
-          </button>
+          </Button>
           {['pro', 'premium'].includes(plan) && (
-            <button type="button" onClick={runAts} className="hidden sm:flex app-btn-secondary !py-1.5 gap-1 text-sm">
+            <Button onClick={runAts} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
               <MotionIcon><BarChart3 size={14} /></MotionIcon> ATS
-            </button>
+            </Button>
           )}
           {plan === 'premium' && (
-            <button type="button" onClick={shareResume} className="hidden sm:flex app-btn-secondary !py-1.5 gap-1 text-sm">
+            <Button onClick={shareResume} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
               <MotionIcon><Share2 size={14} /></MotionIcon> Share
-            </button>
+            </Button>
           )}
           {plan === 'premium' && (
-            <button type="button" onClick={createCoverLetter} className="app-btn-secondary !py-1.5 !px-2 sm:!px-3 gap-1 text-xs sm:text-sm">
+            <Button onClick={createCoverLetter} variant="secondary" className="!py-1.5 !px-2 sm:!px-3 gap-1 text-xs sm:text-sm">
               <MotionIcon><Mail size={14} /></MotionIcon> <span className="hidden sm:inline">Cover</span>
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
             onClick={downloadPdf}
             disabled={exporting}
-            className="app-btn-primary !py-1.5 !px-2 sm:!px-3 gap-1 text-xs sm:text-sm disabled:opacity-50"
+            className="!py-1.5 !px-2 sm:!px-3 gap-1 text-xs sm:text-sm disabled:opacity-50"
           >
             <MotionIcon><Download size={14} /></MotionIcon> {exporting ? '...' : 'PDF'}
-          </button>
-          <button type="button" onClick={downloadPng} className="hidden sm:flex app-btn-secondary !py-1.5 gap-1 text-sm">
+          </Button>
+          <Button onClick={downloadPng} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
             <MotionIcon><FileImage size={14} /></MotionIcon> PNG
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -453,7 +451,7 @@ export default function BuilderPage() {
       </div>
 
       <div className="lg:hidden flex gap-2 p-2 border-t border-slate-200 bg-white shrink-0">
-        <button type="button" onClick={downloadPng} className="flex-1 app-btn-secondary !py-2 text-xs">PNG</button>
+        <Button onClick={downloadPng} variant="secondary" className="flex-1 !py-2 text-xs">PNG</Button>
       </div>
 
       <AnimatePresence>

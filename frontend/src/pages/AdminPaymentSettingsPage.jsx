@@ -6,6 +6,8 @@ import { adminAPI } from '../services/api';
 import { PAYMENT_METHOD_TYPES, paymentMethodTitle } from '../utils/paymentMethods';
 import { useToast } from '../hooks/useToast';
 import { useConfirm } from '../hooks/useConfirm';
+import Button from '../components/ui/Button';
+import { Input, Textarea, Select } from '../components/ui/Field';
 
 const TYPE_ICON = { easypaisa: Smartphone, jazzcash: Smartphone, bank: Landmark, other: Wallet };
 
@@ -32,32 +34,30 @@ function MethodForm({ initial, saving, onCancel, onSave }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="app-label" htmlFor="pm-type">Type</label>
-          <select id="pm-type" value={form.type} onChange={set('type')} className="app-input">
+          <Select id="pm-type" value={form.type} onChange={set('type')}>
             {PAYMENT_METHOD_TYPES.map((t) => (
               <option key={t.id} value={t.id}>{t.label}</option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label className="app-label" htmlFor="pm-label">
             Display name <span className="text-slate-400 font-normal">(optional)</span>
           </label>
-          <input
+          <Input
             id="pm-label"
             value={form.label}
             onChange={set('label')}
-            className="app-input"
             placeholder="e.g. Meezan Bank"
             maxLength={60}
           />
         </div>
         <div>
           <label className="app-label" htmlFor="pm-name">Account name</label>
-          <input
+          <Input
             id="pm-name"
             value={form.accountName}
             onChange={set('accountName')}
-            className="app-input"
             placeholder="Name on the account"
             maxLength={100}
             required
@@ -65,11 +65,10 @@ function MethodForm({ initial, saving, onCancel, onSave }) {
         </div>
         <div>
           <label className="app-label" htmlFor="pm-number">Account number</label>
-          <input
+          <Input
             id="pm-number"
             value={form.accountNumber}
             onChange={set('accountNumber')}
-            className="app-input"
             placeholder="03XX-XXXXXXX or IBAN"
             maxLength={60}
             required
@@ -81,12 +80,11 @@ function MethodForm({ initial, saving, onCancel, onSave }) {
         <label className="app-label" htmlFor="pm-note">
           Note <span className="text-slate-400 font-normal">(optional)</span>
         </label>
-        <textarea
+        <Textarea
           id="pm-note"
           value={form.note}
           onChange={set('note')}
           rows={2}
-          className="app-input"
           placeholder="Branch code, IBAN, or any instruction for the user"
           maxLength={300}
         />
@@ -102,13 +100,13 @@ function MethodForm({ initial, saving, onCancel, onSave }) {
       </label>
 
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className="app-btn-secondary" disabled={saving}>
+        <Button onClick={onCancel} variant="secondary" disabled={saving}>
           Cancel
-        </button>
-        <button type="submit" className="app-btn-primary gap-2" disabled={saving}>
+        </Button>
+        <Button type="submit" className="gap-2" disabled={saving}>
           {saving && <Loader2 size={16} className="animate-spin" />}
           {saving ? 'Saving…' : 'Save'}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -192,9 +190,9 @@ export default function AdminPaymentSettingsPage() {
             </p>
           </div>
           {!editing && (
-            <button type="button" onClick={() => setEditing(EMPTY_FORM)} className="app-btn-primary !py-2 gap-2 shrink-0">
+            <Button onClick={() => setEditing(EMPTY_FORM)} className="!py-2 gap-2 shrink-0">
               <Plus size={16} /> Add method
-            </button>
+            </Button>
           )}
         </div>
 

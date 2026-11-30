@@ -9,7 +9,7 @@ import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { staggerContainer, staggerItem, pageFade } from '../lib/motion';
 import { getTemplatePreset } from '../config/templates';
-import { getPageNumbers } from '../utils/pagination';
+import Pagination from '../components/ui/Pagination';
 import Skeleton from '../components/common/Skeleton';
 import MediaCard from '../components/common/MediaCard';
 
@@ -305,44 +305,7 @@ export default function CoverLettersPage() {
         )}
 
         {coverLettersLoaded && totalPages > 1 && (
-          <div className="flex items-center justify-center flex-wrap gap-1.5 mt-6">
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-white text-slate-600 border-slate-200 hover:border-slate-300 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed"
-            >
-              Prev
-            </button>
-            {getPageNumbers(currentPage, totalPages).map((n, i) =>
-              n === '…' ? (
-                <span key={`ellipsis-${i}`} className="px-1.5 text-xs text-slate-400">
-                  …
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  key={n}
-                  onClick={() => setPage(n)}
-                  className={`min-w-[32px] px-2 py-1.5 rounded-lg text-xs font-medium border ${
-                    n === currentPage
-                      ? 'bg-brand-600 text-white border-brand-600'
-                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  {n}
-                </button>
-              )
-            )}
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-white text-slate-600 border-slate-200 hover:border-slate-300 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
-          </div>
+          <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
         )}
       </div>
     </DashboardLayout>

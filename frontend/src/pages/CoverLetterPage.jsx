@@ -12,6 +12,8 @@ import AnalyticsModal from '../components/analytics/AnalyticsModal';
 import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { buildCoverLetterSavePayload, useCoverLetterAutoSave } from '../hooks/useCoverLetterAutoSave';
+import Button from '../components/ui/Button';
+import { Input, Textarea } from '../components/ui/Field';
 
 // Human-readable labels for the flat field keys below — an explicit map
 // (not a generic camelCase-splitter) since it's a small fixed set of fields
@@ -307,38 +309,38 @@ export default function CoverLetterPage() {
                   )
                 )}
               </span>
-              <button
-                type="button"
+              <Button
                 onClick={shareCoverLetter}
                 title="Share"
-                className="app-btn-secondary !p-2"
+                variant="secondary"
+                className="!p-2"
               >
                 <MotionIcon><Share2 size={14} /></MotionIcon>
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={() => setShowVersions(!showVersions)}
                 title="Version history"
-                className={showVersions ? 'app-btn-primary !p-2' : 'app-btn-secondary !p-2'}
+                variant={showVersions ? 'primary' : 'secondary'}
+                className="!p-2"
               >
                 <MotionIcon><History size={14} /></MotionIcon>
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={() => setShowAnalytics(true)}
                 title="Analytics"
-                className="app-btn-secondary !p-2"
+                variant="secondary"
+                className="!p-2"
               >
                 <MotionIcon><LineChart size={14} /></MotionIcon>
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={deleteLetter}
                 title="Delete"
-                className="app-btn-secondary !p-2 text-red-600 hover:bg-red-50 hover:border-red-200"
+                variant="secondary"
+                className="!p-2 text-red-600 hover:bg-red-50 hover:border-red-200"
               >
                 <MotionIcon><Trash2 size={14} /></MotionIcon>
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -366,10 +368,10 @@ export default function CoverLetterPage() {
           {['fullName', 'email', 'phone', 'location'].map((f) => (
             <div key={f}>
               <label className="app-label">{PERSONAL_LABELS[f]}</label>
-              <input
+              <Input
                 value={letter.personal?.[f] || ''}
                 onChange={(e) => updatePersonal(f, e.target.value)}
-                className="app-input text-sm"
+                className="text-sm"
               />
             </div>
           ))}
@@ -377,36 +379,35 @@ export default function CoverLetterPage() {
           {['recipientName', 'recipientTitle', 'companyName', 'companyAddress', 'date', 'salutation', 'closing'].map((f) => (
             <div key={f}>
               <label className="app-label">{LETTER_LABELS[f]}</label>
-              <input
+              <Input
                 value={letter[f] || ''}
                 onChange={(e) => update(f, e.target.value)}
-                className="app-input text-sm"
+                className="text-sm"
               />
             </div>
           ))}
 
           <div>
             <label className="app-label">Letter body</label>
-            <textarea
+            <Textarea
               value={letter.body || ''}
               onChange={(e) => update('body', e.target.value)}
               rows={12}
-              className="app-input text-sm"
+              className="text-sm"
             />
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
+            <Button
               onClick={exportPdf}
               disabled={exporting}
-              className="app-btn-primary gap-2 text-sm disabled:opacity-50"
+              className="gap-2 text-sm disabled:opacity-50"
             >
               <Download size={16} /> {exporting ? 'Generating...' : 'Export PDF'}
-            </button>
-            <button type="button" onClick={exportDocx} className="app-btn-secondary gap-2 text-sm">
+            </Button>
+            <Button onClick={exportDocx} variant="secondary" className="gap-2 text-sm">
               <Download size={16} /> Export DOCX
-            </button>
+            </Button>
           </div>
         </div>
 

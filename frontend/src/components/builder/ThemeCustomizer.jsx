@@ -1,6 +1,7 @@
 import { Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { canCustomizeColors } from '../../utils/plans';
+import { Select } from '../ui/Field';
 
 const FONTS = ['Inter', 'Roboto', 'Playfair Display'];
 
@@ -41,15 +42,15 @@ export default function ThemeCustomizer({ theme, onChange, userPlan }) {
       ))}
       <div>
         <label className="text-sm text-slate-600 block mb-1">Font</label>
-        <select
+        <Select
           value={theme?.fontFamily || 'Inter'}
           onChange={(e) => onChange({ ...theme, fontFamily: e.target.value })}
-          className="app-input text-sm"
+          className="text-sm"
         >
           {FONTS.map((f) => (
             <option key={f} value={f}>{f}</option>
           ))}
-        </select>
+        </Select>
       </div>
     </div>
   );

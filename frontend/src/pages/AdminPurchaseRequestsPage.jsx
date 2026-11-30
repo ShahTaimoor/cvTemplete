@@ -6,6 +6,7 @@ import { adminAPI } from '../services/api';
 import { formatPlanPrice } from '../utils/plans';
 import { useToast } from '../hooks/useToast';
 import { useConfirm } from '../hooks/useConfirm';
+import Button from '../components/ui/Button';
 
 // A locally-stored receipt comes back as "/uploads/xxx" (served by the API
 // origin, not the frontend). Cloudinary URLs are already absolute.
@@ -158,15 +159,15 @@ export default function AdminPurchaseRequestsPage() {
               Review paid-plan requests. Approving activates the plan immediately.
             </p>
           </div>
-          <button
-            type="button"
+          <Button
             onClick={reload}
-            className="app-btn-secondary !py-2 gap-2 shrink-0"
+            variant="secondary"
+            className="!py-2 gap-2 shrink-0"
             disabled={loading}
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             Refresh
-          </button>
+          </Button>
         </div>
 
         {/* Tabs */}

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useDebouncedSave } from './useDebouncedSave';
 
 // Mirrors backend/src/routes/coverLetterRoutes.js's PUT allowlist exactly —
 // the same fields used here to detect "did anything change" are what
@@ -15,30 +15,12 @@ export const buildCoverLetterSavePayload = (letter) =>
     return acc;
   }, {});
 
-/**
- * Debounced autosave for Cover Letter — same debounce/dedup shape as
- * frontend/src/hooks/useAutoSave.js (Resume's hook), adapted for Cover
- * Letter's plain-API save path (no Redux thunk here, so nothing to
- * dispatch) and its own field whitelist. `save` owns the actual request
- * plus all saving/lastSaved/saveError state and the failure toast
- * (CoverLetterPage.jsx) — this hook only decides *when* to call it.
- */
+// `save` (CoverLetterPage.jsx) owns the request and its saving/error state;
+// this only decides when to call it.
 export const useCoverLetterAutoSave = (letter, save, delay = 2000) => {
-  const timer = useRef(null);
-  const lastPayload = useRef(null);
-
-  useEffect(() => {
-    if (!letter?._id) return;
-
-    const payload = JSON.stringify(buildCoverLetterSavePayload(letter));
-    if (payload === lastPayload.current) return;
-
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      lastPayload.current = payload;
-      save();
-    }, delay);
-
-    return () => clearTimeout(timer.current);
-  }, [letter, save, delay]);
+  useDebouncedSave(
+    letter?._id ? JSON.stringify(buildCoverLetterSavePayload(letter)) : null,
+    save,
+    delay
+  );
 };

@@ -7,6 +7,7 @@ import { Stars, Avatar } from '../components/reviews/reviewUtils';
 import { adminAPI } from '../services/api';
 import { useToast } from '../hooks/useToast';
 import { useConfirm } from '../hooks/useConfirm';
+import Button from '../components/ui/Button';
 
 const TABS = ['pending', 'approved', 'rejected', 'all'];
 const EMPTY = { name: '', role: '', rating: 5, text: '', image: '' };
@@ -85,9 +86,9 @@ export default function AdminReviewsPage() {
             </p>
           </div>
           {!editing && (
-            <button className="app-btn-primary gap-2 shrink-0" onClick={() => setEditing(EMPTY)}>
+            <Button type="submit" className="gap-2 shrink-0" onClick={() => setEditing(EMPTY)}>
               <Plus size={16} /> Add review
-            </button>
+            </Button>
           )}
         </div>
 

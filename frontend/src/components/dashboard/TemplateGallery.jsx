@@ -12,7 +12,10 @@ import { withTemplateSlug } from '../../data/sampleResume';
 import TemplateCard, { TemplateCardSkeleton } from '../templates/TemplateCard';
 import ResumePreview from '../resume/ResumePreview';
 import { staggerContainer, staggerItem } from '../../lib/motion';
-import { getPageNumbers } from '../../utils/pagination';
+import Pagination from '../ui/Pagination';
+import Modal from '../ui/Modal';
+import Button from '../ui/Button';
+import { Input } from '../ui/Field';
 
 const SKELETON_CARD_COUNT = 8;
 
@@ -99,12 +102,12 @@ export default function TemplateGallery({
       <div className="flex flex-col sm:flex-row gap-3 mb-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
-          <input
+          <Input
             type="search"
             placeholder="Search country, style, layout..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="app-input !py-2 pl-9 text-sm"
+            className="!py-2 pl-9 text-sm"
           />
         </div>
         <div className="relative shrink-0" ref={dropdownRef}>
@@ -131,13 +134,13 @@ export default function TemplateGallery({
               <div className="p-2 border-b border-slate-100 flex items-center gap-2">
                 <div className="relative flex-1">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-                  <input
+                  <Input
                     type="text"
                     autoFocus
                     placeholder="Search country..."
                     value={countrySearch}
                     onChange={(e) => setCountrySearch(e.target.value)}
-                    className="app-input !py-1.5 pl-8 text-sm w-full"
+                    className="!py-1.5 pl-8 text-sm w-full"
                   />
                 </div>
                 <button
@@ -296,74 +299,34 @@ export default function TemplateGallery({
           </motion.div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-center flex-wrap gap-1.5 mt-6">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-white text-slate-600 border-slate-200 hover:border-slate-300 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed"
-              >
-                Prev
-              </button>
-              {getPageNumbers(currentPage, totalPages).map((n, i) =>
-                n === '…' ? (
-                  <span key={`ellipsis-${i}`} className="px-1.5 text-xs text-slate-400">
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setPage(n)}
-                    className={`min-w-[32px] px-2 py-1.5 rounded-lg text-xs font-medium border ${
-                      n === currentPage
-                        ? 'bg-brand-600 text-white border-brand-600'
-                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    {n}
-                  </button>
-                )
-              )}
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-white text-slate-600 border-slate-200 hover:border-slate-300 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed"
-              >
-                Next
-              </button>
-            </div>
+            <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
           )}
         </>
       )}
 
+      {/* Escape stays with the surrounding template picker. */}
       {previewSlug && previewTemplate && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-4 shadow-xl border border-slate-200">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-semibold text-slate-900">{previewTemplate.name} — Sample Preview</h3>
-              <button type="button" onClick={() => setPreviewSlug(null)} className="text-slate-500 hover:text-slate-800">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="bg-slate-100 p-4 rounded-lg overflow-x-auto">
-              <ResumePreview resume={withTemplateSlug(previewSlug)} templateSlug={previewSlug} />
-            </div>
-            {!previewTemplate.locked && (
-              <button
-                type="button"
-                onClick={() => {
-                  onSelect(previewTemplate);
-                  setPreviewSlug(null);
-                }}
-                className="mt-4 w-full app-btn-primary"
-              >
-                Use this template
-              </button>
-            )}
+        <Modal animated={false} closeOnEscape={false} label="Template preview" className="max-w-3xl max-h-[90vh] overflow-y-auto p-4">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="font-semibold text-slate-900">{previewTemplate.name} — Sample Preview</h3>
+            <button type="button" onClick={() => setPreviewSlug(null)} className="text-slate-500 hover:text-slate-800">
+              <X size={20} />
+            </button>
           </div>
-        </div>
+          <div className="bg-slate-100 p-4 rounded-lg overflow-x-auto">
+            <ResumePreview resume={withTemplateSlug(previewSlug)} templateSlug={previewSlug} />
+          </div>
+          {!previewTemplate.locked && (
+            <Button
+              onClick={() => {
+                onSelect(previewTemplate);
+                setPreviewSlug(null);
+              }} className="mt-4 w-full"
+            >
+              Use this template
+            </Button>
+          )}
+        </Modal>
       )}
     </div>
   );

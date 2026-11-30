@@ -14,6 +14,7 @@ import { staggerContainer, staggerItem, pageFade, iconPopIn, DURATION, EASE } fr
 import { WriteReviewModal } from '../components/reviews/ReviewsSection';
 import MotionIcon from '../components/common/MotionIcon';
 import Skeleton from '../components/common/Skeleton';
+import Button from '../components/ui/Button';
 
 const DESKTOP_ACTIVITY_PAGE_SIZE = 4;
 const MOBILE_ACTIVITY_PAGE_SIZE = 1;
@@ -349,14 +350,14 @@ export default function DashboardPage() {
             <p className="text-slate-600 mt-1">Manage resumes and pick templates for your next application.</p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
-            <button type="button" onClick={() => setShowReview(true)} className="app-btn-secondary">
+            <Button onClick={() => setShowReview(true)} variant="secondary">
               <MessageSquareQuote size={18} className="mr-2" />
               Write a review
-            </button>
-            <button type="button" onClick={() => setShowNew(!showNew)} className="app-btn-primary">
+            </Button>
+            <Button onClick={() => setShowNew(!showNew)}>
               <MotionIcon><Plus size={18} className="mr-2" /></MotionIcon>
               New resume
-            </button>
+            </Button>
           </div>
         </motion.div>
 

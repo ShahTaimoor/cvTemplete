@@ -9,6 +9,8 @@ import SectionOrder from './SectionOrder';
 import { uploadAPI } from '../../services/api';
 import { templateSupportsPhoto } from '../../config/templates';
 import { useToast } from '../../hooks/useToast';
+import Button from '../ui/Button';
+import { Input, Textarea } from '../ui/Field';
 
 // The only personal.* fields actually bound to the form via register() below.
 // react-hook-form's watch() snapshot only ever reflects these — `photo` is
@@ -79,7 +81,7 @@ export default function ResumeForm({ resume, onUpdate, userPlan }) {
     <div className="space-y-6">
       <div>
         <label className="app-label">Resume Title</label>
-        <input {...register('title')} className="app-input" />
+        <Input {...register('title')} />
       </div>
 
       <section className="space-y-3">
@@ -95,11 +97,11 @@ export default function ResumeForm({ resume, onUpdate, userPlan }) {
                     {field}
                     {locked && <Lock size={12} className="text-amber-500" aria-label="Paid feature" />}
                   </label>
-                  <input
+                  <Input
                     {...register(`personal.${field}`)}
                     readOnly={locked}
                     onClick={locked ? () => setLockedFeature(lockLabel) : undefined}
-                    className={`app-input text-sm ${locked ? 'cursor-not-allowed bg-slate-100 text-slate-400' : ''}`}
+                    className={`text-sm ${locked ? 'cursor-not-allowed bg-slate-100 text-slate-400' : ''}`}
                   />
                 </div>
               );
@@ -119,14 +121,14 @@ export default function ResumeForm({ resume, onUpdate, userPlan }) {
                 <input type="file" accept="image/*" onChange={handlePhoto} className="sr-only" />
               </label>
             ) : (
-              <button
-                type="button"
+              <Button
                 onClick={() => setLockedFeature('Profile photo')}
-                className="app-btn-secondary inline-flex w-fit gap-2"
+                variant="secondary"
+                className="inline-flex w-fit gap-2"
               >
                 <Upload size={16} />
                 Choose Photo
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -134,7 +136,7 @@ export default function ResumeForm({ resume, onUpdate, userPlan }) {
 
       <section>
         <h3 className="font-semibold text-slate-900 mb-2">Professional Summary</h3>
-        <textarea {...register('summary')} rows={4} className="app-input text-sm" />
+        <Textarea {...register('summary')} rows={4} className="text-sm" />
       </section>
 
       <DynamicListField

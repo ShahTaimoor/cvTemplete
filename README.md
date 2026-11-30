@@ -107,3 +107,17 @@ CvTemplete/
 ## License
 
 MIT
+
+## Tests
+
+```
+cd backend && npm test
+cd frontend && npm test
+```
+
+## Upgrade notes (private files)
+
+1. Behind a reverse proxy, set `TRUST_PROXY` (usually `1`) in the backend environment.
+2. Run `npm run migrate-private-files` in `backend/` once to move older local thumbnails and receipts out of `uploads/`.
+3. Keep `backend/private-uploads/` on persistent storage, like `uploads/`.
+4. Files already on Cloudinary keep their old public URLs; new ones are uploaded as `authenticated`.

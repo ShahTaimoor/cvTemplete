@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { X, Quote } from 'lucide-react';
 import { reviewAPI } from '../../services/api';
 import { useToast } from '../../hooks/useToast';
 import ReviewForm from './ReviewForm';
 import { Stars, Avatar } from './reviewUtils';
+
+import Modal from '../ui/Modal';
+import Button from '../ui/Button';
 
 export function WriteReviewModal({ user, onClose }) {
   const toast = useToast();
@@ -25,26 +27,31 @@ export function WriteReviewModal({ user, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/50 p-4" onClick={onClose}>
-      <div
-        className="app-card w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 bg-white"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-slate-900">Write a review</h3>
-          <button onClick={onClose} aria-label="Close" className="text-slate-400 hover:text-slate-600">
-            <X size={18} />
-          </button>
-        </div>
-        <ReviewForm
-          initial={{ name: user?.name || '', role: '', rating: 5, text: '', image: '' }}
-          saving={saving}
-          submitLabel="Submit review"
-          onCancel={onClose}
-          onSave={save}
-        />
+    <Modal
+      onClose={onClose}
+      closeOnEscape={false}
+      closeOnBackdrop
+      animated={false}
+      plain
+      layer="z-[200]"
+      backdrop="bg-slate-900/50"
+      label="Write a review"
+      className="app-card w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 bg-white"
+    >
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="font-semibold text-slate-900">Write a review</h3>
+        <button onClick={onClose} aria-label="Close" className="text-slate-400 hover:text-slate-600">
+          <X size={18} />
+        </button>
       </div>
-    </div>
+      <ReviewForm
+        initial={{ name: user?.name || '', role: '', rating: 5, text: '', image: '' }}
+        saving={saving}
+        submitLabel="Submit review"
+        onCancel={onClose}
+        onSave={save}
+      />
+    </Modal>
   );
 }
 
@@ -94,9 +101,9 @@ export default function ReviewsSection() {
 
         <div className="text-center mt-10">
           {user ? (
-            <button className="app-btn-primary" onClick={() => setOpen(true)}>Write a review</button>
+            <Button type="submit" onClick={() => setOpen(true)}>Write a review</Button>
           ) : (
-            <Link to="/login" className="app-btn-primary">Sign in to write a review</Link>
+            <Button to="/login">Sign in to write a review</Button>
           )}
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { Plus, Trash2, Lock } from 'lucide-react';
+import { Input, Textarea } from '../ui/Field';
 
 export default function DynamicListField({
   title,
@@ -56,11 +57,11 @@ export default function DynamicListField({
                   {f.locked && <Lock size={11} className="text-amber-500" aria-label="Paid feature" />}
                 </label>
                 {f.type === 'textarea' ? (
-                  <textarea
+                  <Textarea
                     value={item[f.key] || ''}
                     onChange={(e) => update(index, f.key, e.target.value)}
                     rows={3}
-                    className="app-input text-sm"
+                    className="text-sm"
                   />
                 ) : f.type === 'checkbox' ? (
                   <label className="flex items-center gap-2 text-sm">
@@ -74,13 +75,13 @@ export default function DynamicListField({
                     {f.label}
                   </label>
                 ) : (
-                  <input
+                  <Input
                     type={f.type || 'text'}
                     value={item[f.key] || ''}
                     onChange={(e) => update(index, f.key, e.target.value)}
                     readOnly={!!f.locked}
                     onClick={f.locked ? () => onLockedClick?.(f.lockLabel || f.label) : undefined}
-                    className={`app-input text-sm ${f.locked ? 'cursor-not-allowed bg-slate-100 text-slate-400' : ''}`}
+                    className={`text-sm ${f.locked ? 'cursor-not-allowed bg-slate-100 text-slate-400' : ''}`}
                   />
                 )}
               </div>

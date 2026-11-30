@@ -5,6 +5,7 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { logoutUser } from '../../store/authSlice';
 import UserCountBadge from '../common/UserCountBadge';
 import MotionIcon from '../common/MotionIcon';
+import Button from '../ui/Button';
 
 export default function Navbar() {
   const { user } = useSelector((s) => s.auth);
@@ -64,9 +65,9 @@ export default function Navbar() {
               <Link to="/login" className="text-slate-600 hover:text-brand-600 px-2 py-1">
                 Sign in
               </Link>
-              <Link to="/register" className="app-btn-primary !py-2 !px-3 sm:!px-4 !text-[13px] sm:!text-sm whitespace-nowrap">
+              <Button to="/register" className="!py-2 !px-3 sm:!px-4 !text-[13px] sm:!text-sm whitespace-nowrap">
                 Get started
-              </Link>
+              </Button>
             </>
           )}
         </nav>

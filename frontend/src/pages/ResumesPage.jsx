@@ -12,10 +12,11 @@ import MediaCard from '../components/common/MediaCard';
 import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { staggerContainer, staggerItem, pageFade } from '../lib/motion';
-import { getPageNumbers } from '../utils/pagination';
+import Pagination from '../components/ui/Pagination';
 import MotionIcon from '../components/common/MotionIcon';
 import ResumePreview from '../components/resume/ResumePreview';
 import Skeleton from '../components/common/Skeleton';
+import Button from '../components/ui/Button';
 
 const PAGE_SIZE = 9;
 
@@ -169,10 +170,10 @@ export default function ResumesPage() {
             </h1>
             <p className="text-slate-600 mt-1">Manage, edit, and export every resume in one place.</p>
           </div>
-          <button type="button" onClick={() => setShowNew(!showNew)} className="app-btn-primary shrink-0">
+          <Button onClick={() => setShowNew(!showNew)} className="shrink-0">
             <MotionIcon><Plus size={18} className="mr-2" /></MotionIcon>
             New resume
-          </button>
+          </Button>
         </motion.div>
 
         <AnimatePresence>
@@ -228,54 +229,17 @@ export default function ResumesPage() {
                 <FileText className="mx-auto text-slate-300 mb-3" size={40} />
                 <p className="text-slate-600 font-medium">No resumes yet</p>
                 <p className="text-sm text-slate-500 mt-1">Create your first resume — we add sample content automatically.</p>
-                <button type="button" onClick={() => setShowNew(true)} className="app-btn-primary mt-4">
+                <Button onClick={() => setShowNew(true)} className="mt-4">
                   <MotionIcon><Plus size={18} className="mr-2" /></MotionIcon>
                   Create resume
-                </button>
+                </Button>
               </div>
             )}
           </motion.div>
         )}
 
         {resumesLoaded && totalPages > 1 && (
-          <div className="flex items-center justify-center flex-wrap gap-1.5 mt-6">
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-white text-slate-600 border-slate-200 hover:border-slate-300 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed"
-            >
-              Prev
-            </button>
-            {getPageNumbers(currentPage, totalPages).map((n, i) =>
-              n === '…' ? (
-                <span key={`ellipsis-${i}`} className="px-1.5 text-xs text-slate-400">
-                  …
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  key={n}
-                  onClick={() => setPage(n)}
-                  className={`min-w-[32px] px-2 py-1.5 rounded-lg text-xs font-medium border ${
-                    n === currentPage
-                      ? 'bg-brand-600 text-white border-brand-600'
-                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  {n}
-                </button>
-              )
-            )}
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-white text-slate-600 border-slate-200 hover:border-slate-300 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
-          </div>
+          <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
         )}
       </div>
     </DashboardLayout>
