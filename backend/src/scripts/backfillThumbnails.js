@@ -2,15 +2,14 @@ import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import Resume from '../models/Resume.js';
 import { connectDB } from '../config/db.js';
-import { generateResumeThumbnail, saveResumeThumbnail } from '../services/thumbnailService.js';
+import { privateDir } from '../utils/privateFiles.js';
+import { generateResumeThumbnail, saveThumbnail } from '../services/thumbnailService.js';
 
 dotenv.config();
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadDir = path.join(__dirname, '../../uploads');
+// Run migratePrivateFiles.js first if older thumbnails are still in uploads/.
 
 /**
  * One-time backfill for the local-thumbnail-storage incident: finds every
@@ -27,10 +26,10 @@ const uploadDir = path.join(__dirname, '../../uploads');
 const run = async () => {
   await connectDB();
 
-  const diskFiles = new Set(fs.existsSync(uploadDir) ? fs.readdirSync(uploadDir) : []);
+  const diskFiles = new Set(fs.readdirSync(privateDir));
   const candidates = await Resume.find({ thumbnailUrl: { $regex: '^/uploads/' } }).select('_id user title thumbnailUrl');
 
-  const broken = candidates.filter((r) => !diskFiles.has(r.thumbnailUrl.replace('/uploads/', '')));
+  const broken = candidates.filter((r) => !diskFiles.has(path.basename(r.thumbnailUrl)));
 
   console.log(`Scanned ${candidates.length} resumes with a local thumbnailUrl.`);
   console.log(`Found ${broken.length} whose file is missing on disk.\n`);
@@ -40,7 +39,7 @@ const run = async () => {
   for (const resume of broken) {
     try {
       const buffer = await generateResumeThumbnail(resume._id, resume.user);
-      const url = await saveResumeThumbnail(buffer);
+      const url = await saveThumbnail(buffer, `Resume:${resume._id}`);
       await Resume.findByIdAndUpdate(resume._id, { thumbnailUrl: url, thumbnailGeneratedAt: new Date() });
       succeeded++;
       console.log(`  OK   ${resume._id}  ${resume.title}`);

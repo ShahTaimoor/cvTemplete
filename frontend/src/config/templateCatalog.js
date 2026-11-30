@@ -95,13 +95,6 @@ const LAYOUT_META = [
 
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-const planForIndex = (i) => {
-  if (i < 2) return 'free';
-  if (i < 12) return 'basic';
-  if (i < 55) return 'pro';
-  return 'premium';
-};
-
 export function buildTemplateCatalog() {
   const catalog = [];
   let sortOrder = 1;
@@ -128,8 +121,6 @@ export function buildTemplateCatalog() {
         bg: palette.bg,
         font,
         sortOrder: sortOrder++,
-        isPremium: sortOrder > 3,
-        planRequired: planForIndex(sortOrder - 1),
       });
     }
   });
@@ -158,26 +149,22 @@ export function buildTemplateCatalog() {
         bg: palette.bg,
         font,
         sortOrder: sortOrder++,
-        isPremium: true,
-        planRequired: planForIndex(sortOrder - 1),
       });
     });
   });
 
   // Legacy slugs used in sample data / defaults
   const legacy = [
-    { slug: 'classic-blue', layout: 'classic', name: 'Classic Blue', primary: '#2563eb', secondary: '#1e40af', bg: '#ffffff', font: 'Inter', category: 'professional', sortOrder: 0, planRequired: 'free' },
-    { slug: 'minimal-clean', layout: 'minimal', name: 'Minimal Clean', primary: '#111827', secondary: '#6b7280', bg: '#ffffff', font: 'Roboto', category: 'minimal', sortOrder: 0, planRequired: 'free' },
+    { slug: 'classic-blue', layout: 'classic', name: 'Classic Blue', primary: '#2563eb', secondary: '#1e40af', bg: '#ffffff', font: 'Inter', category: 'professional', sortOrder: 0 },
+    { slug: 'minimal-clean', layout: 'minimal', name: 'Minimal Clean', primary: '#111827', secondary: '#6b7280', bg: '#ffffff', font: 'Roboto', category: 'minimal', sortOrder: 0 },
   ];
   legacy.forEach((l) => {
-    if (!catalog.find((c) => c.slug === l.slug)) catalog.unshift({ ...l, isPremium: false, sortOrder: l.sortOrder });
+    if (!catalog.find((c) => c.slug === l.slug)) catalog.unshift(l);
   });
 
   catalog.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
   catalog.forEach((t, i) => {
     t.sortOrder = i + 1;
-    t.isPremium = i >= 2;
-    t.planRequired = planForIndex(i);
   });
 
   return catalog;

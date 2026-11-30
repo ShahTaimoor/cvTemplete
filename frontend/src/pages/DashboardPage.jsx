@@ -3,7 +3,7 @@ import UserCountBadge from '../components/common/UserCountBadge';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, FileText, Crown, LayoutTemplate, Eye, Clock, Download, TrendingUp, Mail, ChevronLeft, ChevronRight, MessageSquareQuote } from 'lucide-react';
+import { Plus, FileText, LayoutTemplate, Eye, Clock, Download, TrendingUp, Mail, ChevronLeft, ChevronRight, MessageSquareQuote } from 'lucide-react';
 import { fetchResumes } from '../store/resumeSlice';
 import { fetchTemplates } from '../store/templateSlice';
 import { resumeAPI } from '../services/api';
@@ -14,6 +14,7 @@ import { staggerContainer, staggerItem, pageFade, iconPopIn, DURATION, EASE } fr
 import { WriteReviewModal } from '../components/reviews/ReviewsSection';
 import MotionIcon from '../components/common/MotionIcon';
 import Skeleton from '../components/common/Skeleton';
+import Button from '../components/ui/Button';
 
 const DESKTOP_ACTIVITY_PAGE_SIZE = 4;
 const MOBILE_ACTIVITY_PAGE_SIZE = 1;
@@ -184,11 +185,8 @@ function ActivityCarousel({ items }) {
   );
 }
 
-// One real, data-backed nudge for Pro/Premium accounts (see GET
-// /resumes/dashboard-insight) — never a generic filler. Renders nothing at
-// all for `type: 'none'`, not an empty placeholder box. Burgundy is the
-// brand's reserved Pro/Premium-indicator accent (see index.css), matching
-// how it's already used for the Premium plan card on Pricing.
+// One real, data-backed nudge (see GET /resumes/dashboard-insight) — never a generic filler. Renders nothing at
+// all for `type: 'none'`, not an empty placeholder box.
 //
 // 'activity' shows every resume AND cover letter with real views/downloads
 // this week (not just the single busiest item, and not just Resumes — see
@@ -283,7 +281,6 @@ export default function DashboardPage() {
   const [showReview, setShowReview] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState('classic-blue');
   const [insight, setInsight] = useState(null);
-  const plan = user?.subscription?.plan || 'free';
 
   // Start true (not derived from list/templates.length, which are both `[]`
   // whether "still loading" or "genuinely empty") and flip false once each
@@ -294,24 +291,15 @@ export default function DashboardPage() {
   const [templatesLoaded, setTemplatesLoaded] = useState(false);
   const [insightLoaded, setInsightLoaded] = useState(false);
 
-  // Guards against dispatching the same fetch twice for the same (dispatch,
-  // plan) pair — most notably React StrictMode's dev-only mount→cleanup→
-  // mount double-invoke, which would otherwise fire fetchResumes() twice
-  // ~200ms apart. A genuine remount (e.g. leaving and returning to the
-  // route) gets a fresh ref and still fetches normally; a real plan change
-  // still refetches too, since that changes the guarded key.
-  const fetchedForPlanRef = useRef(null);
+  // The ref stops React StrictMode's dev-only double mount from fetching twice.
+  const fetchedRef = useRef(false);
   useEffect(() => {
-    if (fetchedForPlanRef.current === plan) return;
-    fetchedForPlanRef.current = plan;
+    if (fetchedRef.current) return;
+    fetchedRef.current = true;
     dispatch(fetchResumes()).finally(() => setResumesLoaded(true));
     dispatch(fetchTemplates()).finally(() => setTemplatesLoaded(true));
-    if (['pro', 'premium'].includes(plan)) {
-      resumeAPI.dashboardInsight().then((r) => setInsight(r.data)).catch(() => {}).finally(() => setInsightLoaded(true));
-    } else {
-      setInsightLoaded(true);
-    }
-  }, [dispatch, plan]);
+    resumeAPI.dashboardInsight().then((r) => setInsight(r.data)).catch(() => {}).finally(() => setInsightLoaded(true));
+  }, [dispatch]);
 
   const createResume = async () => {
     try {
@@ -349,26 +337,25 @@ export default function DashboardPage() {
             <p className="text-slate-600 mt-1">Manage resumes and pick templates for your next application.</p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
-            <button type="button" onClick={() => setShowReview(true)} className="app-btn-secondary">
+            <Button onClick={() => setShowReview(true)} variant="secondary">
               <MessageSquareQuote size={18} className="mr-2" />
               Write a review
-            </button>
-            <button type="button" onClick={() => setShowNew(!showNew)} className="app-btn-primary">
+            </Button>
+            <Button onClick={() => setShowNew(!showNew)}>
               <MotionIcon><Plus size={18} className="mr-2" /></MotionIcon>
               New resume
-            </button>
+            </Button>
           </div>
         </motion.div>
 
         {!resumesLoaded || !templatesLoaded ? (
-          <div className="grid sm:grid-cols-3 gap-4 mb-8">
-            <StatCardSkeleton />
+          <div className="grid sm:grid-cols-2 gap-4 mb-8">
             <StatCardSkeleton />
             <StatCardSkeleton />
           </div>
         ) : (
           <motion.div
-            className="grid sm:grid-cols-3 gap-4 mb-8"
+            className="grid sm:grid-cols-2 gap-4 mb-8"
             initial="hidden"
             animate="visible"
             variants={staggerContainer()}
@@ -381,13 +368,6 @@ export default function DashboardPage() {
               <p className="text-3xl font-bold text-slate-900 mt-1">{list.length}</p>
             </motion.div>
             <motion.div variants={staggerItem} className="app-card p-5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brass/15 text-brass mb-2">
-                <motion.span {...iconPopIn(0.15)}><Crown size={16} /></motion.span>
-              </span>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Current plan</p>
-              <p className="text-3xl font-bold text-slate-900 mt-1 capitalize">{plan}</p>
-            </motion.div>
-            <motion.div variants={staggerItem} className="app-card p-5">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 mb-2">
                 <motion.span {...iconPopIn(0.2)}><LayoutTemplate size={16} /></motion.span>
               </span>
@@ -397,7 +377,7 @@ export default function DashboardPage() {
           </motion.div>
         )}
 
-        {['pro', 'premium'].includes(plan) && !insightLoaded ? (
+        {!insightLoaded ? (
           <InsightBannerSkeleton />
         ) : (
           <InsightBanner insight={insight} />
@@ -409,7 +389,7 @@ export default function DashboardPage() {
               templates={templates}
               loading={!templatesLoaded}
               selectedSlug={selectedSlug}
-              onSelect={(tpl) => !tpl.locked && setSelectedSlug(tpl.slug)}
+              onSelect={(tpl) => setSelectedSlug(tpl.slug)}
               onClose={() => setShowNew(false)}
               onCreate={createResume}
               isFirstResume={list.length === 0}

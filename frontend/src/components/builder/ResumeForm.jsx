@@ -1,14 +1,13 @@
 import { useForm } from 'react-hook-form';
-import { useEffect, useRef, useState } from 'react';
-import { Upload, Lock } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Upload } from 'lucide-react';
 import DynamicListField from './DynamicListField';
-import UpgradePrompt from './UpgradePrompt';
-import { canUsePaidFields } from '../../utils/plans';
 import ThemeCustomizer from './ThemeCustomizer';
 import SectionOrder from './SectionOrder';
 import { uploadAPI } from '../../services/api';
 import { templateSupportsPhoto } from '../../config/templates';
 import { useToast } from '../../hooks/useToast';
+import { Input, Textarea } from '../ui/Field';
 
 // The only personal.* fields actually bound to the form via register() below.
 // react-hook-form's watch() snapshot only ever reflects these — `photo` is
@@ -17,20 +16,19 @@ import { useToast } from '../../hooks/useToast';
 // than picking just these keys) would carry photo's stale, empty value from
 // that snapshot and overwrite the real uploaded one the instant any other
 // field changed.
-const PERSONAL_TEXT_FIELDS = ['fullName', 'jobTitle', 'email', 'phone', 'location', 'website', 'linkedin'];
-
-// Personal fields that need a paid plan, with the name shown in the upgrade prompt.
-const PAID_PERSONAL_FIELDS = {
+const PERSONAL_LABELS = {
+  fullName: 'Full Name',
+  jobTitle: 'Job Title',
   email: 'Email',
-  phone: 'Phone number',
-  website: 'Website link',
-  linkedin: 'LinkedIn link',
+  phone: 'Phone',
+  location: 'Location',
+  website: 'Website',
+  linkedin: 'LinkedIn',
 };
+const PERSONAL_TEXT_FIELDS = Object.keys(PERSONAL_LABELS);
 
-export default function ResumeForm({ resume, onUpdate, userPlan }) {
+export default function ResumeForm({ resume, onUpdate }) {
   const toast = useToast();
-  const paid = canUsePaidFields(userPlan);
-  const [lockedFeature, setLockedFeature] = useState(null);
   const { register, watch, reset } = useForm({ defaultValues: resume });
   const resumeRef = useRef(resume);
   resumeRef.current = resume;
@@ -79,62 +77,34 @@ export default function ResumeForm({ resume, onUpdate, userPlan }) {
     <div className="space-y-6">
       <div>
         <label className="app-label">Resume Title</label>
-        <input {...register('title')} className="app-input" />
+        <Input {...register('title')} />
       </div>
 
       <section className="space-y-3">
         <h3 className="font-semibold text-slate-900">Personal Information</h3>
         <div className="grid gap-3 sm:grid-cols-2">
-          {PERSONAL_TEXT_FIELDS.map(
-            (field) => {
-              const lockLabel = PAID_PERSONAL_FIELDS[field];
-              const locked = !!lockLabel && !paid;
-              return (
-                <div key={field}>
-                  <label className="app-label capitalize flex items-center gap-1">
-                    {field}
-                    {locked && <Lock size={12} className="text-amber-500" aria-label="Paid feature" />}
-                  </label>
-                  <input
-                    {...register(`personal.${field}`)}
-                    readOnly={locked}
-                    onClick={locked ? () => setLockedFeature(lockLabel) : undefined}
-                    className={`app-input text-sm ${locked ? 'cursor-not-allowed bg-slate-100 text-slate-400' : ''}`}
-                  />
-                </div>
-              );
-            }
-          )}
+          {PERSONAL_TEXT_FIELDS.map((field) => (
+            <div key={field}>
+              <label className="app-label">{PERSONAL_LABELS[field]}</label>
+              <Input {...register(`personal.${field}`)} className="text-sm" />
+            </div>
+          ))}
         </div>
         {templateSupportsPhoto(resume.templateSlug) && (
           <div>
-            <label className="app-label flex items-center gap-1">
-              Profile Photo
-              {!paid && <Lock size={12} className="text-amber-500" aria-label="Paid feature" />}
+            <label className="app-label">Profile Photo</label>
+            <label className="app-btn-secondary cursor-pointer inline-flex w-fit gap-2">
+              <Upload size={16} />
+              Choose Photo
+              <input type="file" accept="image/*" onChange={handlePhoto} className="sr-only" />
             </label>
-            {paid ? (
-              <label className="app-btn-secondary cursor-pointer inline-flex w-fit gap-2">
-                <Upload size={16} />
-                Choose Photo
-                <input type="file" accept="image/*" onChange={handlePhoto} className="sr-only" />
-              </label>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setLockedFeature('Profile photo')}
-                className="app-btn-secondary inline-flex w-fit gap-2"
-              >
-                <Upload size={16} />
-                Choose Photo
-              </button>
-            )}
           </div>
         )}
       </section>
 
       <section>
         <h3 className="font-semibold text-slate-900 mb-2">Professional Summary</h3>
-        <textarea {...register('summary')} rows={4} className="app-input text-sm" />
+        <Textarea {...register('summary')} rows={4} className="text-sm" />
       </section>
 
       <DynamicListField
@@ -149,12 +119,11 @@ export default function ResumeForm({ resume, onUpdate, userPlan }) {
           { key: 'position', label: 'Position' },
           { key: 'company', label: 'Company' },
           { key: 'location', label: 'Location' },
-          { key: 'startDate', label: 'Start Date', locked: !paid, lockLabel: 'Job start date' },
-          { key: 'endDate', label: 'End Date', locked: !paid, lockLabel: 'Job end date' },
-          { key: 'current', label: 'Currently working', type: 'checkbox', locked: !paid, lockLabel: 'Job dates' },
+          { key: 'startDate', label: 'Start Date' },
+          { key: 'endDate', label: 'End Date' },
+          { key: 'current', label: 'Currently working', type: 'checkbox' },
           { key: 'description', label: 'Description', type: 'textarea', full: true },
         ]}
-        onLockedClick={setLockedFeature}
       />
 
       <DynamicListField
@@ -168,11 +137,10 @@ export default function ResumeForm({ resume, onUpdate, userPlan }) {
           { key: 'institution', label: 'Institution' },
           { key: 'degree', label: 'Degree' },
           { key: 'field', label: 'Field of Study' },
-          { key: 'startDate', label: 'Start', locked: !paid, lockLabel: 'Education start date' },
-          { key: 'endDate', label: 'End', locked: !paid, lockLabel: 'Education end date' },
+          { key: 'startDate', label: 'Start' },
+          { key: 'endDate', label: 'End' },
           { key: 'description', label: 'Notes', type: 'textarea', full: true },
         ]}
-        onLockedClick={setLockedFeature}
       />
 
       <DynamicListField
@@ -193,11 +161,10 @@ export default function ResumeForm({ resume, onUpdate, userPlan }) {
         emptyItem={{ name: '', url: '', technologies: '', description: '' }}
         fields={[
           { key: 'name', label: 'Project Name' },
-          { key: 'url', label: 'URL', locked: !paid, lockLabel: 'Project URL' },
+          { key: 'url', label: 'URL' },
           { key: 'technologies', label: 'Technologies' },
           { key: 'description', label: 'Description', type: 'textarea', full: true },
         ]}
-        onLockedClick={setLockedFeature}
       />
 
       <DynamicListField
@@ -209,18 +176,13 @@ export default function ResumeForm({ resume, onUpdate, userPlan }) {
           { key: 'name', label: 'Name' },
           { key: 'issuer', label: 'Issuer' },
           { key: 'date', label: 'Date' },
-          { key: 'url', label: 'URL', locked: !paid, lockLabel: 'Certification URL' },
+          { key: 'url', label: 'URL' },
         ]}
-        onLockedClick={setLockedFeature}
       />
 
-      <ThemeCustomizer theme={resume.theme} onChange={updateTheme} userPlan={userPlan} />
+      <ThemeCustomizer theme={resume.theme} onChange={updateTheme} />
 
-      {['pro', 'premium'].includes(userPlan) && (
-        <SectionOrder order={resume.sectionOrder || []} onChange={updateOrder} />
-      )}
-
-      {lockedFeature && <UpgradePrompt feature={lockedFeature} onClose={() => setLockedFeature(null)} />}
+      <SectionOrder order={resume.sectionOrder || []} onChange={updateOrder} />
     </div>
   );
 }

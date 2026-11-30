@@ -4,6 +4,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { registerUser, clearError } from '../store/authSlice';
 import { useEffect } from 'react';
 import AuthSplitLayout from '../components/layout/AuthSplitLayout';
+import Button from '../components/ui/Button';
+import { Input } from '../components/ui/Field';
 
 export default function RegisterPage() {
   const { register, handleSubmit } = useForm();
@@ -23,7 +25,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <AuthSplitLayout title="Create your account" subtitle="Start free. Upgrade when you need more templates.">
+    <AuthSplitLayout title="Create your account" subtitle="Free to use, with every template and feature included.">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         {error && (
           <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
@@ -32,24 +34,23 @@ export default function RegisterPage() {
         )}
         <div>
           <label className="app-label">Full name</label>
-          <input {...register('name', { required: true })} className="app-input" />
+          <Input {...register('name', { required: true })} />
         </div>
         <div>
           <label className="app-label">Email</label>
-          <input type="email" {...register('email', { required: true })} className="app-input" />
+          <Input type="email" {...register('email', { required: true })} />
         </div>
         <div>
           <label className="app-label">Password</label>
-          <input
+          <Input
             type="password"
             {...register('password', { required: true, minLength: 6 })}
-            className="app-input"
           />
           <p className="text-xs text-slate-500 mt-1">At least 6 characters</p>
         </div>
-        <button type="submit" disabled={loading} className="app-btn-primary w-full">
+        <Button type="submit" disabled={loading} className="w-full">
           {loading ? 'Creating account...' : 'Create account'}
-        </button>
+        </Button>
         <p className="text-center text-sm text-slate-600">
           Already have an account?{' '}
           <Link to="/login" className="font-semibold text-brand-600 hover:text-brand-700">

@@ -1,16 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { v4 as uuidv4 } from 'uuid';
 import { launchPrintPage } from './printBrowser.js';
 import { uploadThumbnail, isCloudinaryConfigured } from './cloudinaryService.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadDir = path.join(__dirname, '../../uploads');
-
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
+import { privateDir, PRIVATE_PREFIX } from '../utils/privateFiles.js';
 
 const THUMB_WIDTH = 300; // target rendered PNG width, in actual (post-DPR) pixels
 
@@ -154,7 +147,7 @@ async function captureThumbnail(resourceId, userId, kind) {
 export async function saveThumbnail(buffer, key) {
   const slug = key ? key.replace(/[^a-zA-Z0-9]/g, '-') : uuidv4();
   const filename = `thumb-${slug}.png`;
-  const filePath = path.join(uploadDir, filename);
+  const filePath = path.join(privateDir, filename);
   fs.writeFileSync(filePath, buffer);
 
   if (isCloudinaryConfigured()) {
@@ -162,5 +155,5 @@ export async function saveThumbnail(buffer, key) {
     fs.unlinkSync(filePath);
     return url;
   }
-  return `/uploads/${filename}`;
+  return `${PRIVATE_PREFIX}${filename}`;
 }

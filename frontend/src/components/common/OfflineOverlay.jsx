@@ -6,6 +6,7 @@ import { useToast } from '../../hooks/useToast';
 import { overlayFade, modalCard } from '../../lib/motion';
 import MotionIcon from './MotionIcon';
 import offlineIllustration from '../../assets/images/offline-illustration.png';
+import Button from '../ui/Button';
 
 /**
  * Full-screen "you're offline" state, mounted once in App.jsx alongside
@@ -88,12 +89,12 @@ export default function OfflineOverlay() {
             <p className="text-slate-600 mt-2">
               Check your connection — we'll pick up right where you left off.
             </p>
-            <button type="button" onClick={handleRetry} className="app-btn-primary mt-6">
+            <Button onClick={handleRetry} className="mt-6">
               <MotionIcon>
                 <RotateCw size={18} className="mr-2" />
               </MotionIcon>
               Retry
-            </button>
+            </Button>
           </motion.div>
         </motion.div>
       )}

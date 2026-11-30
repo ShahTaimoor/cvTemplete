@@ -41,22 +41,11 @@ export const uploadThumbnail = async (filePath, publicId) => {
   }
   const result = await cloudinary.uploader.upload(filePath, {
     folder: 'cv-builder/thumbnails',
+    // 'authenticated' assets open only through the signed URL returned here.
+    type: 'authenticated',
     public_id: publicId,
     overwrite: true,
     invalidate: true,
-  });
-  return result.secure_url;
-};
-
-// Payment screenshots attached to a plan purchase request. Uploaded as-is
-// (no face crop) to their own folder so a super admin can eyeball the
-// transfer before approving.
-export const uploadReceipt = async (filePath) => {
-  if (!configured) {
-    throw new Error('Cloudinary is not configured');
-  }
-  const result = await cloudinary.uploader.upload(filePath, {
-    folder: 'cv-builder/receipts',
   });
   return result.secure_url;
 };

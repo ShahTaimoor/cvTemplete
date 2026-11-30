@@ -21,16 +21,23 @@ import { doubleCsrfProtection, generateCsrfToken } from './config/csrf.js';
 import authRoutes from './routes/authRoutes.js';
 import templateRoutes from './routes/templateRoutes.js';
 import resumeRoutes from './routes/resumeRoutes.js';
-import subscriptionRoutes from './routes/subscriptionRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import printRoutes from './routes/printRoutes.js';
 import coverLetterRoutes from './routes/coverLetterRoutes.js';
+import { servePrivateFile } from './utils/privateFiles.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+
+// Behind a reverse proxy every request seems to come from the proxy's address,
+// so all users would share one rate limit. Set TRUST_PROXY to the number of
+// proxies in front of this server (usually 1). Leave unset if there are none:
+// trusting the header then would let clients fake their address.
+const proxyHops = Number(process.env.TRUST_PROXY);
+if (proxyHops > 0) app.set('trust proxy', proxyHops);
 
 // Defense-in-depth: asyncHandler (see routes/*) forwards route-level errors to
 // the error middleware below, but this catches anything unexpected that gets
@@ -78,6 +85,8 @@ app.use('/api', (req, res, next) => {
 // Validates the x-csrf-token header against the cookie for POST/PUT/PATCH/
 // DELETE; GET/HEAD/OPTIONS pass through untouched (csrf-csrf's default).
 app.use('/api', doubleCsrfProtection);
+// Thumbnails: signed, expiring links only.
+app.get('/uploads/private/:name', servePrivateFile);
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 app.get('/', (_req, res) => {
@@ -92,7 +101,7 @@ app.get('/api', (_req, res) => {
   res.json({
     status: 'ok',
     message: 'CV Builder API is running',
-    endpoints: ['/api/health', '/api/auth', '/api/templates', '/api/resumes', '/api/subscriptions', '/api/admin', '/api/upload', '/api/public', '/api/print', '/api/cover-letters'],
+    endpoints: ['/api/health', '/api/auth', '/api/templates', '/api/resumes', '/api/admin', '/api/upload', '/api/public', '/api/print', '/api/cover-letters'],
   });
 });
 
@@ -113,7 +122,6 @@ app.get('/api/csrf-token', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/templates', templateRoutes);
 app.use('/api/resumes', resumeRoutes);
-app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/public', publicRoutes);

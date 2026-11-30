@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { AnimatePresence } from 'framer-motion';
-import { Download, LayoutTemplate, CheckCircle, AlertCircle, Share2, BarChart3, LineChart, FileImage, History, Mail, X } from 'lucide-react';
+import { Download, LayoutTemplate, Share2, BarChart3, LineChart, FileImage, History, Mail, X } from 'lucide-react';
 import { fetchResume, setCurrentResume } from '../store/resumeSlice';
 import { fetchTemplates } from '../store/templateSlice';
 import { resumeAPI, coverLetterAPI, downloadBlob } from '../services/api';
@@ -18,6 +18,9 @@ import { exportElementToPng } from '../utils/exportPreview';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import MotionIcon from '../components/common/MotionIcon';
 import Skeleton from '../components/common/Skeleton';
+import Button from '../components/ui/Button';
+import MoreMenu from '../components/ui/MoreMenu';
+import SaveStatus from '../components/builder/SaveStatus';
 
 // Shape-matched placeholder for the initial resume-fetch loading state
 // below (`if (!localResume)`) — mirrors the real header bar (back link +
@@ -63,7 +66,6 @@ export default function BuilderPage() {
   const confirmDialog = useConfirm();
   const toast = useToast();
   const { current, saving, lastSaved, error: saveError } = useSelector((s) => s.resume);
-  const { user } = useSelector((s) => s.auth);
   const { items: templates } = useSelector((s) => s.templates);
   const [localResume, setLocalResume] = useState(null);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -74,8 +76,6 @@ export default function BuilderPage() {
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [exporting, setExporting] = useState(false);
   const previewRef = useRef(null);
-
-  const plan = user?.subscription?.plan || 'free';
 
   const getPreviewEl = () =>
     previewRef.current?.querySelector('[data-print-root]') || previewRef.current;
@@ -88,10 +88,6 @@ export default function BuilderPage() {
     dispatch(fetchTemplates());
     resumeAPI.versions(id).then((r) => setVersions(r.data)).catch(() => {});
   }, [id, dispatch]);
-
-  useEffect(() => {
-    dispatch(fetchTemplates());
-  }, [plan, dispatch]);
 
   // Regenerate the Dashboard card thumbnail on the way out, not on every
   // autosave — the cleanup here fires once when this resume's Builder is
@@ -135,7 +131,6 @@ export default function BuilderPage() {
 
   const applyTemplate = useCallback(
     (template) => {
-      if (template.locked) return;
       const preset = getTemplatePreset(template.slug);
       setLocalResume((prev) => {
         if (!prev) return prev;
@@ -247,7 +242,7 @@ export default function BuilderPage() {
       const { data } = await coverLetterAPI.create({ resumeId: id });
       window.location.href = `/cover-letter/${data._id}`;
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Cover letter requires Premium');
+      toast.error(err.response?.data?.message || 'Could not create cover letter');
     }
   };
 
@@ -266,7 +261,7 @@ export default function BuilderPage() {
       navigator.clipboard.writeText(data.shareUrl);
       toast.success('Share link copied!');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Share requires Premium');
+      toast.error(err.response?.data?.message || 'Could not create share link');
     }
   };
 
@@ -287,27 +282,10 @@ export default function BuilderPage() {
             Dashboard
           </Link>
           <h1 className="font-semibold text-slate-900 truncate max-w-[140px] sm:max-w-[200px]">{localResume.title}</h1>
-          <span className="text-xs hidden sm:flex items-center gap-1">
-            {saving ? (
-              <span className="text-slate-500">Saving...</span>
-            ) : saveError ? (
-              <span className="text-red-600 flex items-center gap-1">
-                <AlertCircle size={12} />
-                Save failed
-              </span>
-            ) : (
-              lastSaved && (
-                <span className="text-slate-500 flex items-center gap-1">
-                  <CheckCircle size={12} className="text-emerald-500" />
-                  Saved {new Date(lastSaved).toLocaleTimeString()}
-                </span>
-              )
-            )}
-          </span>
+          <SaveStatus saving={saving} error={saveError} lastSaved={lastSaved} />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
+          <Button
             onClick={() => {
               const next = !showTemplates;
               setShowTemplates(next);
@@ -316,48 +294,50 @@ export default function BuilderPage() {
                 setMobileTab('edit');
               }
             }}
-            className={`!py-1.5 !px-2 sm:!px-3 text-xs sm:text-sm gap-1 ${
-              showTemplates ? 'app-btn-primary' : 'app-btn-secondary'
-            }`}
+            variant={showTemplates ? 'primary' : 'secondary'}
+            className="!py-1.5 !px-2 sm:!px-3 text-xs sm:text-sm gap-1"
           >
             <MotionIcon><LayoutTemplate size={14} /></MotionIcon> <span className="hidden sm:inline">Templates</span>
-          </button>
-          <button type="button" onClick={() => setShowVersions(!showVersions)} className="app-btn-secondary !py-1.5 !px-2 sm:!px-3">
+          </Button>
+          <Button onClick={() => setShowVersions(!showVersions)} variant="secondary" className="!py-1.5 !px-2 sm:!px-3">
             <MotionIcon><History size={14} /></MotionIcon>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             onClick={() => setShowAnalytics(true)}
-            className="hidden sm:flex app-btn-secondary !py-1.5 gap-1 text-sm"
+            variant="secondary"
+            className="hidden sm:flex !py-1.5 gap-1 text-sm"
           >
             <MotionIcon><LineChart size={14} /></MotionIcon> Analytics
-          </button>
-          {['pro', 'premium'].includes(plan) && (
-            <button type="button" onClick={runAts} className="hidden sm:flex app-btn-secondary !py-1.5 gap-1 text-sm">
-              <MotionIcon><BarChart3 size={14} /></MotionIcon> ATS
-            </button>
-          )}
-          {plan === 'premium' && (
-            <button type="button" onClick={shareResume} className="hidden sm:flex app-btn-secondary !py-1.5 gap-1 text-sm">
-              <MotionIcon><Share2 size={14} /></MotionIcon> Share
-            </button>
-          )}
-          {plan === 'premium' && (
-            <button type="button" onClick={createCoverLetter} className="app-btn-secondary !py-1.5 !px-2 sm:!px-3 gap-1 text-xs sm:text-sm">
-              <MotionIcon><Mail size={14} /></MotionIcon> <span className="hidden sm:inline">Cover</span>
-            </button>
-          )}
-          <button
-            type="button"
+          </Button>
+          <Button onClick={runAts} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
+            <MotionIcon><BarChart3 size={14} /></MotionIcon> ATS
+          </Button>
+          <Button onClick={shareResume} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
+            <MotionIcon><Share2 size={14} /></MotionIcon> Share
+          </Button>
+          <Button onClick={createCoverLetter} variant="secondary" className="!py-1.5 !px-2 sm:!px-3 gap-1 text-xs sm:text-sm">
+            <MotionIcon><Mail size={14} /></MotionIcon> <span className="hidden sm:inline">Cover</span>
+          </Button>
+          <Button
             onClick={downloadPdf}
             disabled={exporting}
-            className="app-btn-primary !py-1.5 !px-2 sm:!px-3 gap-1 text-xs sm:text-sm disabled:opacity-50"
+            className="!py-1.5 !px-2 sm:!px-3 gap-1 text-xs sm:text-sm disabled:opacity-50"
           >
             <MotionIcon><Download size={14} /></MotionIcon> {exporting ? '...' : 'PDF'}
-          </button>
-          <button type="button" onClick={downloadPng} className="hidden sm:flex app-btn-secondary !py-1.5 gap-1 text-sm">
+          </Button>
+          <Button onClick={downloadPng} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
             <MotionIcon><FileImage size={14} /></MotionIcon> PNG
-          </button>
+          </Button>
+          {/* The buttons hidden above on phones live here instead. */}
+          <MoreMenu
+            className="sm:hidden"
+            items={[
+              { label: 'Analytics', icon: LineChart, onClick: () => setShowAnalytics(true) },
+              { label: 'ATS check', icon: BarChart3, onClick: runAts },
+              { label: 'Share link', icon: Share2, onClick: shareResume },
+              { label: 'Download PNG', icon: FileImage, onClick: downloadPng },
+            ]}
+          />
         </div>
       </div>
 
@@ -437,7 +417,7 @@ export default function BuilderPage() {
             </>
           ) : (
             <div className="flex-1 overflow-y-auto p-4 min-h-0">
-              <ResumeForm resume={localResume} onUpdate={handleUpdate} userPlan={plan} />
+              <ResumeForm resume={localResume} onUpdate={handleUpdate} />
             </div>
           )}
         </div>
@@ -452,13 +432,9 @@ export default function BuilderPage() {
         </div>
       </div>
 
-      <div className="lg:hidden flex gap-2 p-2 border-t border-slate-200 bg-white shrink-0">
-        <button type="button" onClick={downloadPng} className="flex-1 app-btn-secondary !py-2 text-xs">PNG</button>
-      </div>
-
       <AnimatePresence>
         {showAnalytics && (
-          <AnalyticsModal resumeId={id} plan={plan} onClose={() => setShowAnalytics(false)} />
+          <AnalyticsModal resumeId={id} onClose={() => setShowAnalytics(false)} />
         )}
       </AnimatePresence>
     </div>

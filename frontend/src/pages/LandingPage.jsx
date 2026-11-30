@@ -13,7 +13,7 @@ import { DURATION, EASE } from '../lib/motion';
 
 const features = [
   { icon: FileTextFanIcon, title: '330+ templates', desc: 'US, UK, EU, Pakistan, Saudi, Gulf & 25+ country CV formats' },
-  { icon: PaletteDotCycleIcon, title: 'Custom themes', desc: 'Brand colors and fonts on Pro and Premium' },
+  { icon: PaletteDotCycleIcon, title: 'Custom themes', desc: 'Your own brand colors and fonts' },
   { icon: DownloadBounceIcon, title: 'PDF export', desc: 'Download a polished resume that matches your preview' },
   { icon: ShieldCheckDrawIcon, title: 'ATS checker', desc: 'Optimize keywords before you apply' },
   { icon: SparklesTwinkleIcon, title: 'Auto-save', desc: 'Your work is saved as you type' },
@@ -42,7 +42,7 @@ function FeatureCard({ Icon, title, desc }) {
   );
 }
 
-// Same clipped hover-sweep technique as CreditCardShineIcon, applied to the
+// Same clipped hover-sweep technique as the skeleton shimmer, applied to the
 // CTA button itself rather than an icon glyph: a soft light band sweeps
 // across on hover, layered on top of (not replacing) the button's existing
 // scale/boxShadow glow, which stays driven by Framer's own whileHover on
@@ -254,7 +254,7 @@ export default function LandingPage() {
             </motion.h1>
             <motion.p variants={heroItem} className="text-lg text-slate-600 mt-6 max-w-xl leading-relaxed">
               Tech Wiser Consulting pairs recruiter-ready templates with real-time preview — completely free —
-              trusted by professionals across Pakistan and the Gulf. Starting free, from Rs. 150/month (PKR).
+              trusted by professionals across Pakistan and the Gulf.
             </motion.p>
             <motion.div variants={heroItem} className="flex flex-wrap gap-3 mt-10">
               <motion.div

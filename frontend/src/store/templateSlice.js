@@ -2,10 +2,9 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { templateAPI } from '../services/api';
 import { mergeTemplatesWithCatalog } from '../utils/mergeTemplates.js';
 
-export const fetchTemplates = createAsyncThunk('templates/list', async (_, { getState }) => {
+export const fetchTemplates = createAsyncThunk('templates/list', async () => {
   const { data } = await templateAPI.list();
-  const plan = getState().auth?.user?.subscription?.plan || 'free';
-  return mergeTemplatesWithCatalog(data, plan);
+  return mergeTemplatesWithCatalog(data);
 });
 
 const templateSlice = createSlice({

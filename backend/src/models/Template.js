@@ -6,12 +6,6 @@ const templateSchema = new mongoose.Schema(
     name: { type: String, required: true },
     description: { type: String, default: '' },
     category: { type: String, default: 'professional' },
-    isPremium: { type: Boolean, default: false },
-    planRequired: {
-      type: String,
-      enum: ['free', 'basic', 'pro', 'premium'],
-      default: 'free',
-    },
     sortOrder: { type: Number, default: 0 },
     thumbnail: { type: String, default: '' },
     layout: { type: String, default: 'classic' },

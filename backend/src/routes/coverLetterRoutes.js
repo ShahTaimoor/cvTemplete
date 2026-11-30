@@ -9,8 +9,8 @@ import { buildCoverLetterDocx } from '../services/docxService.js';
 import { generateCoverLetterPdf } from '../services/coverLetterPdfService.js';
 import { exportLimiter } from '../middleware/security.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { buildDailyTimeline, timelineStartDate } from '../utils/analytics.js';
-import { generateCoverLetterThumbnail, generateAndSaveThumbnail, fulfillIfDue, shouldRegenerateThumbnail } from '../services/thumbnailService.js';
+import { generateCoverLetterThumbnail, fulfillIfDue } from '../services/thumbnailService.js';
+import { addDocumentRoutes } from './documentRoutes.js';
 
 const router = express.Router();
 router.use(protect);
@@ -27,36 +27,13 @@ const safeAttachmentFilename = (title, fallback = 'cover-letter') =>
     .replace(/\s+/g, '-')
     .replace(/^-+|-+$/g, '') || fallback;
 
-// Mirrors resumeRoutes.js's resumeSnapshot exactly, including stripping
-// shareToken/isPublic so a duplicate never inherits the original's public
-// sharing state. `resume` (the linked-resume reference) is deliberately
-// kept, not stripped — a duplicate is a copy of the whole document, so it
-// stays "for" the same resume as the original until the user changes it.
-const coverLetterSnapshot = (doc) => {
-  const o = doc.toObject ? doc.toObject() : { ...doc };
-  delete o._id;
-  delete o.user;
-  delete o.createdAt;
-  delete o.updatedAt;
-  delete o.__v;
-  delete o.shareToken;
-  o.isPublic = false;
-  return o;
-};
-
-const requirePremium = (req, res, next) => {
-  if (req.user.subscription?.plan !== 'premium') {
-    return res.status(403).json({ message: 'Cover letters require Premium plan' });
-  }
-  next();
-};
-
-router.use(requirePremium);
+// Only a resume the signed-in user owns may be linked to a letter.
+const findOwnResume = (req, id) => (id ? Resume.findOne({ _id: id, user: req.user._id }) : null);
 
 router.get('/', asyncHandler(async (req, res) => {
   const letters = await CoverLetter.find({ user: req.user._id })
     .sort({ updatedAt: -1 })
-    .populate('resume', 'title');
+    .populate({ path: 'resume', select: 'title', match: { user: req.user._id } });
   res.json(letters);
 
   // Opportunistic fulfillment of any deferred regenerations whose cooldown
@@ -70,23 +47,21 @@ router.post('/', asyncHandler(async (req, res) => {
   let theme;
   let templateSlug = 'classic-blue';
 
-  if (req.body.resumeId) {
-    const resume = await Resume.findOne({ _id: req.body.resumeId, user: req.user._id });
-    if (resume) {
-      personal = {
-        fullName: resume.personal?.fullName || '',
-        email: resume.personal?.email || '',
-        phone: resume.personal?.phone || '',
-        location: resume.personal?.location || '',
-      };
-      theme = resume.theme;
-      templateSlug = resume.templateSlug;
-    }
+  const resume = await findOwnResume(req, req.body.resumeId);
+  if (resume) {
+    personal = {
+      fullName: resume.personal?.fullName || '',
+      email: resume.personal?.email || '',
+      phone: resume.personal?.phone || '',
+      location: resume.personal?.location || '',
+    };
+    theme = resume.theme;
+    templateSlug = resume.templateSlug;
   }
 
   const letter = await CoverLetter.create({
     user: req.user._id,
-    resume: req.body.resumeId || null,
+    resume: resume?._id || null,
     title: req.body.title || sample.title,
     templateSlug,
     theme,
@@ -118,11 +93,16 @@ router.put('/:id', asyncHandler(async (req, res) => {
   if (!letter) return res.status(404).json({ message: 'Not found' });
   const fields = [
     'title', 'templateSlug', 'theme', 'personal', 'recipientName', 'recipientTitle',
-    'companyName', 'companyAddress', 'date', 'salutation', 'body', 'closing', 'resume',
+    'companyName', 'companyAddress', 'date', 'salutation', 'body', 'closing',
   ];
   fields.forEach((f) => {
     if (req.body[f] !== undefined) letter[f] = req.body[f];
   });
+  // An id that isn't the user's own (or no longer exists) is dropped rather
+  // than rejected, so autosave keeps working for the rest of the letter.
+  if (req.body.resume !== undefined) {
+    letter.resume = (await findOwnResume(req, req.body.resume))?._id || null;
+  }
   await letter.save();
   res.json(letter);
 }));
@@ -131,65 +111,6 @@ router.delete('/:id', asyncHandler(async (req, res) => {
   await CoverLetter.findOneAndDelete({ _id: req.params.id, user: req.user._id });
   await CoverLetterVersion.deleteMany({ coverLetter: req.params.id });
   res.json({ message: 'Deleted' });
-}));
-
-router.post('/:id/duplicate', asyncHandler(async (req, res) => {
-  const source = await CoverLetter.findOne({ _id: req.params.id, user: req.user._id });
-  if (!source) return res.status(404).json({ message: 'Not found' });
-  const snap = coverLetterSnapshot(source);
-  const copy = await CoverLetter.create({
-    ...snap,
-    user: req.user._id,
-    title: req.body.title || `${source.title} (Copy)`,
-    isPublic: false,
-    shareToken: undefined,
-  });
-  res.status(201).json(copy);
-}));
-
-router.get('/:id/versions', asyncHandler(async (req, res) => {
-  const versions = await CoverLetterVersion.find({
-    coverLetter: req.params.id,
-    user: req.user._id,
-  }).sort({ createdAt: -1 });
-  res.json(versions);
-}));
-
-router.post('/:id/versions', asyncHandler(async (req, res) => {
-  const letter = await CoverLetter.findOne({ _id: req.params.id, user: req.user._id });
-  if (!letter) return res.status(404).json({ message: 'Not found' });
-  const version = await CoverLetterVersion.create({
-    coverLetter: letter._id,
-    user: req.user._id,
-    name: req.body.name || `Version ${new Date().toLocaleString()}`,
-    snapshot: coverLetterSnapshot(letter),
-  });
-  res.status(201).json(version);
-}));
-
-router.post('/:id/versions/:versionId/restore', asyncHandler(async (req, res) => {
-  const version = await CoverLetterVersion.findOne({
-    _id: req.params.versionId,
-    coverLetter: req.params.id,
-    user: req.user._id,
-  });
-  if (!version) return res.status(404).json({ message: 'Version not found' });
-  const letter = await CoverLetter.findOne({ _id: req.params.id, user: req.user._id });
-  Object.assign(letter, version.snapshot);
-  await letter.save();
-  res.json(letter);
-}));
-
-// Mirrors resumeRoutes.js's POST /:id/share exactly — no separate plan
-// check needed here (unlike Resume's, which gates Premium inline) since
-// requirePremium above already applies to every route in this file.
-router.post('/:id/share', asyncHandler(async (req, res) => {
-  const letter = await CoverLetter.findOne({ _id: req.params.id, user: req.user._id });
-  if (!letter) return res.status(404).json({ message: 'Not found' });
-  letter.isPublic = true;
-  await letter.save();
-  const base = process.env.CLIENT_URL || 'http://localhost:5173';
-  res.json({ shareUrl: `${base}/share/cover-letter/${letter.shareToken}` });
 }));
 
 router.post('/:id/docx', exportLimiter, asyncHandler(async (req, res) => {
@@ -219,50 +140,13 @@ router.post('/:id/pdf', exportLimiter, asyncHandler(async (req, res) => {
   );
 }));
 
-// Mirrors resumeRoutes.js's GET /:id/analytics exactly — no separate plan
-// check needed (requirePremium above already gates every route in this file
-// at Premium, a strictly higher bar than Resume's own Pro-or-higher check).
-router.get('/:id/analytics', asyncHandler(async (req, res) => {
-  const letter = await CoverLetter.findOne({ _id: req.params.id, user: req.user._id }).select('_id');
-  if (!letter) return res.status(404).json({ message: 'Not found' });
-
-  const DAYS = 30;
-  const since = timelineStartDate(DAYS);
-
-  const [totalViews, totalDownloads, recentEvents] = await Promise.all([
-    AnalyticsEvent.countDocuments({ coverLetter: letter._id, type: 'view' }),
-    AnalyticsEvent.countDocuments({ coverLetter: letter._id, type: 'download' }),
-    AnalyticsEvent.find({ coverLetter: letter._id, createdAt: { $gte: since } }).select('type createdAt'),
-  ]);
-
-  res.json({
-    totalViews,
-    totalDownloads,
-    timeline: buildDailyTimeline(recentEvents, DAYS),
-  });
-}));
-
-// Mirrors resumeRoutes.js's POST /:id/thumbnail exactly — same throttle
-// (shouldRegenerateThumbnail), same deferred-not-dropped handling of a
-// throttled request (thumbnailPending, fulfilled later by fulfillIfDue),
-// same 202 status either way (immediate vs pending, distinguished by the
-// response body) the frontend's poller relies on.
-router.post('/:id/thumbnail', exportLimiter, asyncHandler(async (req, res) => {
-  const letter = await CoverLetter.findOne({ _id: req.params.id, user: req.user._id })
-    .select('_id thumbnailGeneratedAt thumbnailPending');
-  if (!letter) return res.status(404).json({ message: 'Not found' });
-
-  if (!shouldRegenerateThumbnail(letter)) {
-    if (!letter.thumbnailPending) {
-      await CoverLetter.findByIdAndUpdate(letter._id, { thumbnailPending: true });
-    }
-    return res.status(202).json({ status: 'pending' });
-  }
-
-  res.status(202).json({ status: 'started' });
-  generateAndSaveThumbnail(CoverLetter, letter, req.user._id, generateCoverLetterThumbnail).catch((err) =>
-    console.error('Thumbnail generation failed:', err)
-  );
-}));
+addDocumentRoutes(router, {
+  Model: CoverLetter,
+  VersionModel: CoverLetterVersion,
+  refField: 'coverLetter',
+  notFound: 'Not found',
+  sharePath: '/share/cover-letter',
+  generateThumbnail: generateCoverLetterThumbnail,
+});
 
 export default router;

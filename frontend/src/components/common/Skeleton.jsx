@@ -7,7 +7,7 @@ const SHAPE_CLASS = {
 /**
  * Base shimmering placeholder block — brand-tinted (navy base, brass sweep
  * band), not the generic gray most skeleton systems default to. The sweep
- * uses the same clipped-band technique as CreditCardShineIcon and the
+ * uses the same clipped-band technique as the
  * Landing CTA shine: a w-1/2 band travels from -100% to 200%, which for a
  * half-width band is exactly flush with each edge at rest/end, so no travel
  * distance is wasted off-screen.

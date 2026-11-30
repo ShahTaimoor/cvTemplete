@@ -18,7 +18,7 @@
      of the brand-* accent scale, each has one specific job:
      mist = page background, graphite = body text, steel = muted/secondary
      text, brass = accent (buttons/highlights), burgundy = reserved for
-     Pro/Premium indicators only. */
+     Reserved accent. */
   --color-mist: #f4f6f9;
   --color-graphite: #333b47;
   --color-steel: #7b8798;

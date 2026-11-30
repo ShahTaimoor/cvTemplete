@@ -1,0 +1,582 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`resume layouts > academic renders as before 1`] = `
+[
+  "3e1e24f2bb1e155b",
+  "eb02bb7c62927f2d",
+]
+`;
+
+exports[`resume layouts > accent renders as before 1`] = `
+[
+  "0d98bb0ccde06a51",
+  "08b94f6d06a4fa89",
+]
+`;
+
+exports[`resume layouts > ae-cv renders as before 1`] = `
+[
+  "ca97e2e9cca1d143",
+  "f1be51910b98c0a4",
+]
+`;
+
+exports[`resume layouts > asymmetric renders as before 1`] = `
+[
+  "546b305653618bd9",
+  "a1851d4efbcac1e6",
+]
+`;
+
+exports[`resume layouts > au-cv renders as before 1`] = `
+[
+  "37b4912b7be3a8f3",
+  "9b95ffbfdcc3bb14",
+]
+`;
+
+exports[`resume layouts > banner-photo renders as before 1`] = `
+[
+  "e401d775a2e1bb8f",
+  "6db8fb575278289a",
+]
+`;
+
+exports[`resume layouts > bold renders as before 1`] = `
+[
+  "6766675f1cb4cada",
+  "60d29eae7bd46783",
+]
+`;
+
+exports[`resume layouts > boxed-sections renders as before 1`] = `
+[
+  "3741c9acb12544e5",
+  "1779a1a9e15392c3",
+]
+`;
+
+exports[`resume layouts > br-cv renders as before 1`] = `
+[
+  "7ab5e8bc19e4e3fa",
+  "3701449c6784b9e8",
+]
+`;
+
+exports[`resume layouts > ca-cv renders as before 1`] = `
+[
+  "da0171f0f72c96c1",
+  "9b95ffbfdcc3bb14",
+]
+`;
+
+exports[`resume layouts > cards renders as before 1`] = `
+[
+  "544a94dde576a55b",
+  "d24777af3ac73e64",
+]
+`;
+
+exports[`resume layouts > centered-hero renders as before 1`] = `
+[
+  "1f3f772e3552598b",
+  "2c84709ebecd88a8",
+]
+`;
+
+exports[`resume layouts > circle-badges renders as before 1`] = `
+[
+  "3e0e026f8bf3106f",
+  "17ee0b94f816cef8",
+]
+`;
+
+exports[`resume layouts > circular-header renders as before 1`] = `
+[
+  "51411214af4fceeb",
+  "7f372ba75cdbdff1",
+]
+`;
+
+exports[`resume layouts > column-trio renders as before 1`] = `
+[
+  "712318a3c69314eb",
+  "1892e9769f9bbd70",
+]
+`;
+
+exports[`resume layouts > compact-pro renders as before 1`] = `
+[
+  "5887dc512745b162",
+  "3034fb0b216971da",
+]
+`;
+
+exports[`resume layouts > contact-strip renders as before 1`] = `
+[
+  "84953195aae9f795",
+  "de469bcf92c00306",
+]
+`;
+
+exports[`resume layouts > corporate renders as before 1`] = `
+[
+  "346ac684a0c8a13e",
+  "70697c2485289913",
+]
+`;
+
+exports[`resume layouts > de-cv renders as before 1`] = `
+[
+  "7f8cb2b59fe1a28c",
+  "90a0ca4db9496369",
+]
+`;
+
+exports[`resume layouts > diagonal-header renders as before 1`] = `
+[
+  "040969cea769a271",
+  "179d886a1e527a88",
+]
+`;
+
+exports[`resume layouts > diagonal-split renders as before 1`] = `
+[
+  "4335d9cf9e6cb1c4",
+  "f7c110b91116e0ab",
+]
+`;
+
+exports[`resume layouts > double-header renders as before 1`] = `
+[
+  "d8e85dff0cb1ed69",
+  "fa6d8aceda556d90",
+]
+`;
+
+exports[`resume layouts > dual-column renders as before 1`] = `
+[
+  "c9f56ba1ce1b544f",
+  "9068fbbe33108974",
+]
+`;
+
+exports[`resume layouts > eg-cv renders as before 1`] = `
+[
+  "17982d94465eb3bb",
+  "85ae18c3c6ad95e1",
+]
+`;
+
+exports[`resume layouts > elegant renders as before 1`] = `
+[
+  "2d7e29471170f131",
+  "b4530f55028d5e45",
+]
+`;
+
+exports[`resume layouts > eu-cv renders as before 1`] = `
+[
+  "af30c8729f522f7d",
+  "be7a7e7842742d83",
+]
+`;
+
+exports[`resume layouts > executive-dark renders as before 1`] = `
+[
+  "34ec165d04166b91",
+  "c0b31616060107ba",
+]
+`;
+
+exports[`resume layouts > footer-bar renders as before 1`] = `
+[
+  "77aa6d16378f34ae",
+  "c766592ae02c32fd",
+]
+`;
+
+exports[`resume layouts > fr-cv renders as before 1`] = `
+[
+  "9f3172f793316ac9",
+  "69f13b3e8fc83151",
+]
+`;
+
+exports[`resume layouts > frame-border renders as before 1`] = `
+[
+  "778ecef6fcf6ec26",
+  "ee224c42d4356896",
+]
+`;
+
+exports[`resume layouts > header-band renders as before 1`] = `
+[
+  "f0093904b111d50e",
+  "9342f302dd55187b",
+]
+`;
+
+exports[`resume layouts > header-photo-split renders as before 1`] = `
+[
+  "81e839258646356d",
+  "80a6413bef9e0920",
+]
+`;
+
+exports[`resume layouts > hex-photo renders as before 1`] = `
+[
+  "ecb67fad6cea01b5",
+  "25bbf13887498e49",
+]
+`;
+
+exports[`resume layouts > horizontal-sidebar renders as before 1`] = `
+[
+  "6d5072d557c1df32",
+  "61db2a3306bad351",
+]
+`;
+
+exports[`resume layouts > in-cv renders as before 1`] = `
+[
+  "988699d9f6f3f43c",
+  "713cf15bac79f289",
+]
+`;
+
+exports[`resume layouts > infographic renders as before 1`] = `
+[
+  "c27b67dfcdc48d57",
+  "b4de0ff31acd024b",
+]
+`;
+
+exports[`resume layouts > jp-cv renders as before 1`] = `
+[
+  "357c22421d9ca442",
+  "5f4fe0e1267e613d",
+]
+`;
+
+exports[`resume layouts > legal-formal renders as before 1`] = `
+[
+  "ca95bb1c032a1531",
+  "8a4887a5aa6d8747",
+]
+`;
+
+exports[`resume layouts > magazine renders as before 1`] = `
+[
+  "a04eda4fd6b27be5",
+  "a0611e0ec5e41283",
+]
+`;
+
+exports[`resume layouts > margin-column renders as before 1`] = `
+[
+  "42c537b025eeddd3",
+  "53b98e06b57879d8",
+]
+`;
+
+exports[`resume layouts > metro renders as before 1`] = `
+[
+  "008e04c5b1fe9888",
+  "5fd27c3f69a42c76",
+]
+`;
+
+exports[`resume layouts > minimal renders as before 1`] = `
+[
+  "242b38c2c81baf58",
+  "9c7df023f7fa0b70",
+]
+`;
+
+exports[`resume layouts > modern-header renders as before 1`] = `
+[
+  "d49c54b869a7fbfb",
+  "021dbb0f3e81a7be",
+]
+`;
+
+exports[`resume layouts > mosaic-header renders as before 1`] = `
+[
+  "fe285bcff8134031",
+  "035a5bf6f43e13e4",
+]
+`;
+
+exports[`resume layouts > my-cv renders as before 1`] = `
+[
+  "988699d9f6f3f43c",
+  "713cf15bac79f289",
+]
+`;
+
+exports[`resume layouts > narrow-right renders as before 1`] = `
+[
+  "b4466d02b2e11d46",
+  "fa5fabbf8616d0ba",
+]
+`;
+
+exports[`resume layouts > neon-terminal renders as before 1`] = `
+[
+  "e75b5d480ff4ff9d",
+  "d5dd6e8e1d703bed",
+]
+`;
+
+exports[`resume layouts > newspaper renders as before 1`] = `
+[
+  "cecd218a5674c891",
+  "d2c82f599408108c",
+]
+`;
+
+exports[`resume layouts > ng-cv renders as before 1`] = `
+[
+  "b84cf4aff94d2c2d",
+  "4ed28f57d42c90ac",
+]
+`;
+
+exports[`resume layouts > numbered-sections renders as before 1`] = `
+[
+  "9668926c0badf69f",
+  "27a5ba9a53d94d23",
+]
+`;
+
+exports[`resume layouts > pk-cv renders as before 1`] = `
+[
+  "b84cf4aff94d2c2d",
+  "4ed28f57d42c90ac",
+]
+`;
+
+exports[`resume layouts > polaroid renders as before 1`] = `
+[
+  "e89abe03bed36471",
+  "0cc55bed300dfec3",
+]
+`;
+
+exports[`resume layouts > portfolio-grid renders as before 1`] = `
+[
+  "2b2fda38712d621d",
+  "e0952f8dd6619420",
+]
+`;
+
+exports[`resume layouts > quote-hero renders as before 1`] = `
+[
+  "abd895efc7a496bb",
+  "1cec6eedef076f3e",
+]
+`;
+
+exports[`resume layouts > retro renders as before 1`] = `
+[
+  "079d5b18a9504d50",
+  "2be41ab279fa7266",
+]
+`;
+
+exports[`resume layouts > ribbon-left renders as before 1`] = `
+[
+  "0b577b704f59c439",
+  "714a28d96e978a3f",
+]
+`;
+
+exports[`resume layouts > rule-sections renders as before 1`] = `
+[
+  "4441572d8a516cfd",
+  "883f5f8f2e4753f3",
+]
+`;
+
+exports[`resume layouts > sa-cv renders as before 1`] = `
+[
+  "17982d94465eb3bb",
+  "85ae18c3c6ad95e1",
+]
+`;
+
+exports[`resume layouts > sg-cv renders as before 1`] = `
+[
+  "601bb8deed122c0f",
+  "3291827828644176",
+]
+`;
+
+exports[`resume layouts > sidebar renders as before 1`] = `
+[
+  "509f8304b9179de6",
+  "a6f18611087ce6fc",
+]
+`;
+
+exports[`resume layouts > sidebar-accent renders as before 1`] = `
+[
+  "fb92f6a55dd8e73b",
+  "9e57fa46b14e33e2",
+]
+`;
+
+exports[`resume layouts > sidebar-bottom renders as before 1`] = `
+[
+  "5627b2a1df492b51",
+  "8720db167322bbe8",
+]
+`;
+
+exports[`resume layouts > sidebar-duo renders as before 1`] = `
+[
+  "2b8c205b369340af",
+  "a472ed4bb48e81d8",
+]
+`;
+
+exports[`resume layouts > sidebar-footer renders as before 1`] = `
+[
+  "30d4ec7cfdfc1709",
+  "6dd3adfa831596e1",
+]
+`;
+
+exports[`resume layouts > sidebar-right renders as before 1`] = `
+[
+  "3910f3b3ed41aed2",
+  "4e066698d674494d",
+]
+`;
+
+exports[`resume layouts > sidebar-wide renders as before 1`] = `
+[
+  "14f0be32a3eaa217",
+  "95067b42dc87b145",
+]
+`;
+
+exports[`resume layouts > split-half renders as before 1`] = `
+[
+  "c47b671470d66098",
+  "13dbb1386e4d7d22",
+]
+`;
+
+exports[`resume layouts > split-top renders as before 1`] = `
+[
+  "ec627a5322aff635",
+  "47b09e641d7a7809",
+]
+`;
+
+exports[`resume layouts > stacked-bands renders as before 1`] = `
+[
+  "b2deaaa6d3e8a527",
+  "1c371e0634f576cd",
+]
+`;
+
+exports[`resume layouts > stripe renders as before 1`] = `
+[
+  "138ae8a1ee0d7bc2",
+  "a55679b9dc76662a",
+]
+`;
+
+exports[`resume layouts > swiss renders as before 1`] = `
+[
+  "c96b27294887c36b",
+  "76488c17fcb0dc95",
+]
+`;
+
+exports[`resume layouts > tab-sections renders as before 1`] = `
+[
+  "a2f26996c969424d",
+  "a626d92f7f2bfaef",
+]
+`;
+
+exports[`resume layouts > tech renders as before 1`] = `
+[
+  "fc9a3059555a737e",
+  "b199799f03ce1eaf",
+]
+`;
+
+exports[`resume layouts > timeline renders as before 1`] = `
+[
+  "6f5056481accafad",
+  "f0e6b0a3d16ca37d",
+]
+`;
+
+exports[`resume layouts > topbar renders as before 1`] = `
+[
+  "8a9bd45c66972b85",
+  "1714e2bcec1a64b5",
+]
+`;
+
+exports[`resume layouts > topbar-footer renders as before 1`] = `
+[
+  "4a3d9e90df7cbce2",
+  "79621df341de25bc",
+]
+`;
+
+exports[`resume layouts > tr-cv renders as before 1`] = `
+[
+  "af30c8729f522f7d",
+  "be7a7e7842742d83",
+]
+`;
+
+exports[`resume layouts > uk-cv renders as before 1`] = `
+[
+  "625818a9c87ee003",
+  "9b95ffbfdcc3bb14",
+]
+`;
+
+exports[`resume layouts > unknown-falls-back renders as before 1`] = `
+[
+  "0829a28b31bd17ab",
+  "a0a37142422ebfcc",
+]
+`;
+
+exports[`resume layouts > us-resume renders as before 1`] = `
+[
+  "da0171f0f72c96c1",
+  "9b95ffbfdcc3bb14",
+]
+`;
+
+exports[`resume layouts > wave-header renders as before 1`] = `
+[
+  "b44c81c36557cb4d",
+  "654add526e23dbfe",
+]
+`;
+
+exports[`resume layouts > za-cv renders as before 1`] = `
+[
+  "625818a9c87ee003",
+  "9b95ffbfdcc3bb14",
+]
+`;
+
+exports[`resume layouts > zigzag renders as before 1`] = `
+[
+  "97caff3d732a96f5",
+  "4d5f619ef886786e",
+]
+`;

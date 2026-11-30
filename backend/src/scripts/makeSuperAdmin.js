@@ -6,9 +6,9 @@ import { connectDB } from '../config/db.js';
 dotenv.config();
 
 // Usage: node src/scripts/makeSuperAdmin.js someone@example.com
-// Promotes an existing account to the super-admin role so it can review
-// and approve plan purchase requests. Run again with a different email to
-// move the role; pass --demote to drop it back to a normal user.
+// Promotes an existing account to the super-admin role so it can moderate
+// reviews. Run again with a different email to move the role; pass --demote
+// to drop it back to a normal user.
 const run = async () => {
   const email = process.argv[2]?.toLowerCase().trim();
   const demote = process.argv.includes('--demote');

@@ -4,6 +4,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { loginUser, clearError } from '../store/authSlice';
 import { useEffect } from 'react';
 import AuthSplitLayout from '../components/layout/AuthSplitLayout';
+import Button from '../components/ui/Button';
+import { Input } from '../components/ui/Field';
 
 export default function LoginPage() {
   const { register, handleSubmit } = useForm();
@@ -32,15 +34,15 @@ export default function LoginPage() {
         )}
         <div>
           <label className="app-label">Email</label>
-          <input type="email" {...register('email', { required: true })} className="app-input" />
+          <Input type="email" {...register('email', { required: true })} />
         </div>
         <div>
           <label className="app-label">Password</label>
-          <input type="password" {...register('password', { required: true })} className="app-input" />
+          <Input type="password" {...register('password', { required: true })} />
         </div>
-        <button type="submit" disabled={loading} className="app-btn-primary w-full">
+        <Button type="submit" disabled={loading} className="w-full">
           {loading ? 'Signing in...' : 'Sign in'}
-        </button>
+        </Button>
         <p className="text-center text-sm text-slate-600">
           Don&apos;t have an account?{' '}
           <Link to="/register" className="font-semibold text-brand-600 hover:text-brand-700">

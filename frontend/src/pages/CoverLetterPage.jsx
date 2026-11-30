@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useSelector } from 'react-redux';
 import { AnimatePresence } from 'framer-motion';
-import { AlertCircle, CheckCircle, Download, History, LineChart, Share2, Trash2 } from 'lucide-react';
+import { Download, History, LineChart, Share2, Trash2 } from 'lucide-react';
 import { coverLetterAPI, downloadBlob } from '../services/api';
 import CoverLetterPreview from '../components/coverLetter/CoverLetterPreview';
 import DashboardLayout from '../components/layout/DashboardLayout';
@@ -12,6 +11,10 @@ import AnalyticsModal from '../components/analytics/AnalyticsModal';
 import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { buildCoverLetterSavePayload, useCoverLetterAutoSave } from '../hooks/useCoverLetterAutoSave';
+import Button from '../components/ui/Button';
+import MoreMenu from '../components/ui/MoreMenu';
+import SaveStatus from '../components/builder/SaveStatus';
+import { Input, Textarea } from '../components/ui/Field';
 
 // Human-readable labels for the flat field keys below — an explicit map
 // (not a generic camelCase-splitter) since it's a small fixed set of fields
@@ -76,8 +79,6 @@ export default function CoverLetterPage() {
   const navigate = useNavigate();
   const confirmDialog = useConfirm();
   const toast = useToast();
-  const { user } = useSelector((s) => s.auth);
-  const plan = user?.subscription?.plan || 'free';
   const [letter, setLetter] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -90,10 +91,9 @@ export default function CoverLetterPage() {
   const [showAnalytics, setShowAnalytics] = useState(false);
 
   useEffect(() => {
-    if (plan !== 'premium') return;
     coverLetterAPI.get(id).then((r) => setLetter(r.data)).catch(() => setLoadError(true));
     coverLetterAPI.versions(id).then((r) => setVersions(r.data)).catch(() => {});
-  }, [id, plan]);
+  }, [id]);
 
   // Matches BuilderPage.jsx's thumbnail-regeneration effect exactly (Resume's
   // Builder-exit trigger for its Dashboard card thumbnail): regenerate on
@@ -200,6 +200,12 @@ export default function CoverLetterPage() {
     toast.success('Version restored');
   };
 
+  // The version list sits in the editor column, so show that column on phones.
+  const toggleVersions = () => {
+    setShowVersions((open) => !open);
+    setMobileTab('edit');
+  };
+
   // Matches BuilderPage.jsx's shareResume exactly (Resume's Share flow).
   const shareCoverLetter = async () => {
     try {
@@ -223,20 +229,6 @@ export default function CoverLetterPage() {
     toast.success('Cover letter deleted');
     navigate('/cover-letters');
   };
-
-  if (plan !== 'premium') {
-    return (
-      <DashboardLayout>
-        <div className="max-w-lg mx-auto py-16 text-center px-4">
-          <h1 className="text-xl font-bold text-slate-900 mb-2">Cover letters — Premium</h1>
-          <p className="text-slate-600 mb-4">Upgrade to Premium to create matching cover letters.</p>
-          <Link to="/pricing" className="text-brand-600 font-semibold hover:underline">
-            View plans
-          </Link>
-        </div>
-      </DashboardLayout>
-    );
-  }
 
   if (loadError) {
     return (
@@ -263,6 +255,55 @@ export default function CoverLetterPage() {
   return (
     <DashboardLayout fullHeight>
       <div className="h-full flex flex-col">
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-200 bg-white shrink-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <Link to="/cover-letters" className="text-xs text-brand-600 font-medium hidden sm:inline hover:underline shrink-0">
+              Cover letters
+            </Link>
+            <input
+              value={letter.title}
+              onChange={(e) => update('title', e.target.value)}
+              aria-label="Cover letter title"
+              className="font-semibold text-slate-900 bg-transparent border-b border-slate-300 min-w-0 flex-1 max-w-xs pb-1"
+            />
+            <SaveStatus saving={saving} error={saveError} lastSaved={lastSaved} />
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button onClick={shareCoverLetter} title="Share" variant="secondary" className="hidden sm:flex !p-2">
+              <MotionIcon><Share2 size={14} /></MotionIcon>
+            </Button>
+            <Button onClick={toggleVersions} title="Version history" variant={showVersions ? 'primary' : 'secondary'} className="!p-2">
+              <MotionIcon><History size={14} /></MotionIcon>
+            </Button>
+            <Button onClick={() => setShowAnalytics(true)} title="Analytics" variant="secondary" className="hidden sm:flex !p-2">
+              <MotionIcon><LineChart size={14} /></MotionIcon>
+            </Button>
+            <Button
+              onClick={deleteLetter}
+              title="Delete"
+              variant="secondary"
+              className="hidden sm:flex !p-2 text-red-600 hover:bg-red-50 hover:border-red-200"
+            >
+              <MotionIcon><Trash2 size={14} /></MotionIcon>
+            </Button>
+            <Button onClick={exportDocx} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
+              <MotionIcon><Download size={14} /></MotionIcon> Word
+            </Button>
+            <Button onClick={exportPdf} disabled={exporting} className="!py-1.5 !px-2 sm:!px-3 gap-1 text-sm disabled:opacity-50">
+              <MotionIcon><Download size={14} /></MotionIcon> {exporting ? '...' : 'PDF'}
+            </Button>
+            <MoreMenu
+              className="sm:hidden"
+              items={[
+                { label: 'Share link', icon: Share2, onClick: shareCoverLetter },
+                { label: 'Analytics', icon: LineChart, onClick: () => setShowAnalytics(true) },
+                { label: 'Download Word', icon: Download, onClick: exportDocx },
+                { label: 'Delete', icon: Trash2, onClick: deleteLetter, danger: true },
+              ]}
+            />
+          </div>
+        </div>
+
         <div className="lg:hidden flex border-b border-slate-200 bg-white shrink-0">
           {['edit', 'preview'].map((tab) => (
             <button
@@ -283,65 +324,6 @@ export default function CoverLetterPage() {
             mobileTab !== 'edit' ? 'hidden lg:block' : ''
           }`}
         >
-          <div className="flex justify-between items-center gap-2">
-            <input
-              value={letter.title}
-              onChange={(e) => update('title', e.target.value)}
-              className="font-semibold text-slate-900 bg-transparent border-b border-slate-300 flex-1 pb-1"
-            />
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs hidden sm:flex items-center gap-1">
-                {saving ? (
-                  <span className="text-slate-500">Saving...</span>
-                ) : saveError ? (
-                  <span className="text-red-600 flex items-center gap-1">
-                    <AlertCircle size={12} />
-                    Save failed
-                  </span>
-                ) : (
-                  lastSaved && (
-                    <span className="text-slate-500 flex items-center gap-1">
-                      <CheckCircle size={12} className="text-emerald-500" />
-                      Saved {new Date(lastSaved).toLocaleTimeString()}
-                    </span>
-                  )
-                )}
-              </span>
-              <button
-                type="button"
-                onClick={shareCoverLetter}
-                title="Share"
-                className="app-btn-secondary !p-2"
-              >
-                <MotionIcon><Share2 size={14} /></MotionIcon>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowVersions(!showVersions)}
-                title="Version history"
-                className={showVersions ? 'app-btn-primary !p-2' : 'app-btn-secondary !p-2'}
-              >
-                <MotionIcon><History size={14} /></MotionIcon>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowAnalytics(true)}
-                title="Analytics"
-                className="app-btn-secondary !p-2"
-              >
-                <MotionIcon><LineChart size={14} /></MotionIcon>
-              </button>
-              <button
-                type="button"
-                onClick={deleteLetter}
-                title="Delete"
-                className="app-btn-secondary !p-2 text-red-600 hover:bg-red-50 hover:border-red-200"
-              >
-                <MotionIcon><Trash2 size={14} /></MotionIcon>
-              </button>
-            </div>
-          </div>
-
           {showVersions && (
             <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 text-sm">
               <div className="flex justify-between mb-2">
@@ -366,10 +348,10 @@ export default function CoverLetterPage() {
           {['fullName', 'email', 'phone', 'location'].map((f) => (
             <div key={f}>
               <label className="app-label">{PERSONAL_LABELS[f]}</label>
-              <input
+              <Input
                 value={letter.personal?.[f] || ''}
                 onChange={(e) => updatePersonal(f, e.target.value)}
-                className="app-input text-sm"
+                className="text-sm"
               />
             </div>
           ))}
@@ -377,36 +359,22 @@ export default function CoverLetterPage() {
           {['recipientName', 'recipientTitle', 'companyName', 'companyAddress', 'date', 'salutation', 'closing'].map((f) => (
             <div key={f}>
               <label className="app-label">{LETTER_LABELS[f]}</label>
-              <input
+              <Input
                 value={letter[f] || ''}
                 onChange={(e) => update(f, e.target.value)}
-                className="app-input text-sm"
+                className="text-sm"
               />
             </div>
           ))}
 
           <div>
             <label className="app-label">Letter body</label>
-            <textarea
+            <Textarea
               value={letter.body || ''}
               onChange={(e) => update('body', e.target.value)}
               rows={12}
-              className="app-input text-sm"
+              className="text-sm"
             />
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={exportPdf}
-              disabled={exporting}
-              className="app-btn-primary gap-2 text-sm disabled:opacity-50"
-            >
-              <Download size={16} /> {exporting ? 'Generating...' : 'Export PDF'}
-            </button>
-            <button type="button" onClick={exportDocx} className="app-btn-secondary gap-2 text-sm">
-              <Download size={16} /> Export DOCX
-            </button>
           </div>
         </div>
 
@@ -423,7 +391,7 @@ export default function CoverLetterPage() {
 
       <AnimatePresence>
         {showAnalytics && (
-          <AnalyticsModal coverLetterId={id} plan={plan} onClose={() => setShowAnalytics(false)} />
+          <AnalyticsModal coverLetterId={id} onClose={() => setShowAnalytics(false)} />
         )}
       </AnimatePresence>
     </DashboardLayout>

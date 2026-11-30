@@ -8,14 +8,14 @@ import { fetchTemplates } from '../store/templateSlice';
 import { resumeAPI, coverLetterAPI } from '../services/api';
 import TemplatePickerModal from '../components/dashboard/TemplatePickerModal';
 import DashboardLayout from '../components/layout/DashboardLayout';
-import MediaCard from '../components/common/MediaCard';
+import MediaCard, { MediaCardSkeleton } from '../components/common/MediaCard';
 import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { staggerContainer, staggerItem, pageFade } from '../lib/motion';
-import { getPageNumbers } from '../utils/pagination';
+import Pagination from '../components/ui/Pagination';
 import MotionIcon from '../components/common/MotionIcon';
 import ResumePreview from '../components/resume/ResumePreview';
-import Skeleton from '../components/common/Skeleton';
+import Button from '../components/ui/Button';
 
 const PAGE_SIZE = 9;
 
@@ -31,22 +31,15 @@ function ResumeCardThumbnail({ resume }) {
   );
 }
 
-// Mirrors the real card's image-first-overlay shape below.
-function ResumeCardSkeleton() {
-  return <Skeleton shape="rounded" className="w-full aspect-[210/297]" />;
-}
-
 export default function ResumesPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const confirmDialog = useConfirm();
   const toast = useToast();
   const { list } = useSelector((s) => s.resume);
-  const { user } = useSelector((s) => s.auth);
   const { items: templates } = useSelector((s) => s.templates);
   const [showNew, setShowNew] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState('classic-blue');
-  const plan = user?.subscription?.plan || 'free';
 
   // Start true (not derived from list.length, which is `[]` whether "still
   // loading" or "genuinely empty") and flip false once each fetch has
@@ -76,20 +69,14 @@ export default function ResumesPage() {
     setGridKey((k) => k + 1);
   }
 
-  // Guards against dispatching the same fetch twice for the same (dispatch,
-  // plan) pair — most notably React StrictMode's dev-only mount→cleanup→
-  // mount double-invoke, which would otherwise fire fetchResumes() twice
-  // ~200ms apart and briefly race two overlapping list updates. A genuine
-  // remount (e.g. leaving and returning to the route) gets a fresh ref and
-  // still fetches normally; a real plan change still refetches too, since
-  // that changes the guarded key.
-  const fetchedForPlanRef = useRef(null);
+  // The ref stops React StrictMode's dev-only double mount from fetching twice.
+  const fetchedRef = useRef(false);
   useEffect(() => {
-    if (fetchedForPlanRef.current === plan) return;
-    fetchedForPlanRef.current = plan;
+    if (fetchedRef.current) return;
+    fetchedRef.current = true;
     dispatch(fetchResumes()).finally(() => setResumesLoaded(true));
     dispatch(fetchTemplates()).finally(() => setTemplatesLoaded(true));
-  }, [dispatch, plan]);
+  }, [dispatch]);
 
   const createResume = async () => {
     try {
@@ -131,7 +118,7 @@ export default function ResumesPage() {
       const { data } = await coverLetterAPI.create({ resumeId });
       navigate(`/cover-letter/${data._id}`);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Premium required for cover letters');
+      toast.error(err.response?.data?.message || 'Could not create cover letter');
     }
   };
 
@@ -169,10 +156,10 @@ export default function ResumesPage() {
             </h1>
             <p className="text-slate-600 mt-1">Manage, edit, and export every resume in one place.</p>
           </div>
-          <button type="button" onClick={() => setShowNew(!showNew)} className="app-btn-primary shrink-0">
+          <Button onClick={() => setShowNew(!showNew)} className="shrink-0">
             <MotionIcon><Plus size={18} className="mr-2" /></MotionIcon>
             New resume
-          </button>
+          </Button>
         </motion.div>
 
         <AnimatePresence>
@@ -181,7 +168,7 @@ export default function ResumesPage() {
               templates={templates}
               loading={!templatesLoaded}
               selectedSlug={selectedSlug}
-              onSelect={(tpl) => !tpl.locked && setSelectedSlug(tpl.slug)}
+              onSelect={(tpl) => setSelectedSlug(tpl.slug)}
               onClose={() => setShowNew(false)}
               onCreate={createResume}
               isFirstResume={list.length === 0}
@@ -192,7 +179,7 @@ export default function ResumesPage() {
         {!resumesLoaded ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, i) => (
-              <ResumeCardSkeleton key={i} />
+              <MediaCardSkeleton key={i} />
             ))}
           </div>
         ) : (
@@ -217,9 +204,9 @@ export default function ResumesPage() {
                   actions={[
                     { icon: Pencil, label: 'Edit', to: `/builder/${r._id}`, variant: 'primary' },
                     { icon: Copy, label: 'Duplicate', onClick: () => duplicateResume(r._id, r.title) },
-                    plan === 'premium' && { icon: Mail, label: 'Cover letter', onClick: () => newCoverLetter(r._id) },
+                    { icon: Mail, label: 'Cover letter', onClick: () => newCoverLetter(r._id) },
                     { icon: Trash2, label: 'Delete', onClick: () => deleteResume(r._id), variant: 'danger' },
-                  ].filter(Boolean)}
+                  ]}
                 />
               </motion.article>
             ))}
@@ -228,54 +215,17 @@ export default function ResumesPage() {
                 <FileText className="mx-auto text-slate-300 mb-3" size={40} />
                 <p className="text-slate-600 font-medium">No resumes yet</p>
                 <p className="text-sm text-slate-500 mt-1">Create your first resume — we add sample content automatically.</p>
-                <button type="button" onClick={() => setShowNew(true)} className="app-btn-primary mt-4">
+                <Button onClick={() => setShowNew(true)} className="mt-4">
                   <MotionIcon><Plus size={18} className="mr-2" /></MotionIcon>
                   Create resume
-                </button>
+                </Button>
               </div>
             )}
           </motion.div>
         )}
 
         {resumesLoaded && totalPages > 1 && (
-          <div className="flex items-center justify-center flex-wrap gap-1.5 mt-6">
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-white text-slate-600 border-slate-200 hover:border-slate-300 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed"
-            >
-              Prev
-            </button>
-            {getPageNumbers(currentPage, totalPages).map((n, i) =>
-              n === '…' ? (
-                <span key={`ellipsis-${i}`} className="px-1.5 text-xs text-slate-400">
-                  …
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  key={n}
-                  onClick={() => setPage(n)}
-                  className={`min-w-[32px] px-2 py-1.5 rounded-lg text-xs font-medium border ${
-                    n === currentPage
-                      ? 'bg-brand-600 text-white border-brand-600'
-                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  {n}
-                </button>
-              )
-            )}
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-white text-slate-600 border-slate-200 hover:border-slate-300 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
-          </div>
+          <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
         )}
       </div>
     </DashboardLayout>

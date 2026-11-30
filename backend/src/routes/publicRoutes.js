@@ -30,7 +30,7 @@ router.get('/share/:token', asyncHandler(async (req, res) => {
   const resume = await Resume.findOne({
     shareToken: req.params.token,
     isPublic: true,
-  }).select('-user');
+  }).select('-user -thumbnailUrl');
   if (!resume) {
     return res.status(404).json({ message: 'Resume not found or not shared' });
   }
@@ -57,7 +57,7 @@ router.get('/share/cover-letter/:token', asyncHandler(async (req, res) => {
   const letter = await CoverLetter.findOne({
     shareToken: req.params.token,
     isPublic: true,
-  }).select('-user');
+  }).select('-user -thumbnailUrl');
   if (!letter) {
     return res.status(404).json({ message: 'Cover letter not found or not shared' });
   }

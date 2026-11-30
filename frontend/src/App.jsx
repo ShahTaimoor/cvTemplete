@@ -21,9 +21,6 @@ import CoverLetterSharePage from './pages/CoverLetterSharePage';
 import PrintPage from './pages/PrintPage';
 import CoverLetterPrintPage from './pages/CoverLetterPrintPage';
 import CoverLetterPage from './pages/CoverLetterPage';
-import AdminPurchaseRequestsPage from './pages/AdminPurchaseRequestsPage';
-import AdminPaymentSettingsPage from './pages/AdminPaymentSettingsPage';
-import AdminFreePeriodPage from './pages/AdminFreePeriodPage';
 import AdminReviewsPage from './pages/AdminReviewsPage';
 
 function PageTransition({ children }) {
@@ -41,32 +38,21 @@ function PageTransition({ children }) {
 
 function AppRoutes() {
   const location = useLocation();
-  const { user, authChecked } = useSelector((s) => s.auth);
+  const { user } = useSelector((s) => s.auth);
 
   const usesAppShell =
     user &&
     (location.pathname === '/dashboard' ||
       location.pathname === '/resumes' ||
       location.pathname === '/cover-letters' ||
-      location.pathname === '/pricing' ||
       location.pathname.startsWith('/admin') ||
       location.pathname.startsWith('/builder') ||
       location.pathname.startsWith('/cover-letter'));
 
-  // /pricing is the one dual-audience route here — reachable both logged
-  // out and logged in, so it isn't behind ProtectedRoute (which already
-  // withholds rendering entirely until authChecked settles). Without this,
-  // `usesAppShell` reads `user` before the initial fetchMe() resolves,
-  // sees it as null, and briefly renders this public Navbar (logged-out
-  // "Sign in"/"Get started" buttons) over a genuinely logged-in user's
-  // hard refresh — PricingPage itself waits on authChecked too (see its
-  // own skeleton), so withholding the navbar here keeps the two in sync
-  // instead of showing the wrong chrome around a correct skeleton.
   const showPublicNav =
     !['/login', '/register'].includes(location.pathname) &&
     !location.pathname.startsWith('/print') &&
-    !usesAppShell &&
-    (location.pathname !== '/pricing' || authChecked);
+    !usesAppShell;
 
   return (
     <>
@@ -76,6 +62,7 @@ function AppRoutes() {
           <Route path="/" element={<PageTransition><LandingPage /></PageTransition>} />
           <Route path="/login" element={<PageTransition><LoginPage /></PageTransition>} />
           <Route path="/register" element={<PageTransition><RegisterPage /></PageTransition>} />
+          {/* Old bookmarks to the removed pricing page. */}
           <Route path="/pricing" element={<Navigate to="/dashboard" replace />} />
           <Route path="/share/:token" element={<PageTransition><SharePage /></PageTransition>} />
           <Route path="/share/cover-letter/:token" element={<PageTransition><CoverLetterSharePage /></PageTransition>} />
@@ -118,30 +105,6 @@ function AppRoutes() {
             element={
               <ProtectedRoute>
                 <PageTransition><BuilderPage /></PageTransition>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/purchase-requests"
-            element={
-              <ProtectedRoute requireSuperAdmin>
-                <PageTransition><AdminPurchaseRequestsPage /></PageTransition>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/payment-settings"
-            element={
-              <ProtectedRoute requireSuperAdmin>
-                <PageTransition><AdminPaymentSettingsPage /></PageTransition>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/free-period"
-            element={
-              <ProtectedRoute requireSuperAdmin>
-                <PageTransition><AdminFreePeriodPage /></PageTransition>
               </ProtectedRoute>
             }
           />

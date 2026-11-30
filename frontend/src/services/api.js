@@ -137,30 +137,7 @@ export const coverLetterAPI = {
   regenerateThumbnail: (id) => api.post(`/cover-letters/${id}/thumbnail`),
 };
 
-export const subscriptionAPI = {
-  plans: () => api.get('/subscriptions/plans'),
-  current: () => api.get('/subscriptions/current'),
-  // Only 'free' is accepted here now — paid plans go through requestPlan().
-  upgrade: (planId) => api.post('/subscriptions/upgrade', { planId }),
-  requestPlan: (planId, reference, receiptUrl) =>
-    api.post('/subscriptions/request', { planId, reference, receiptUrl }),
-  myRequest: () => api.get('/subscriptions/request/mine'),
-  freePeriod: () => api.get('/subscriptions/free-period'),
-  paymentMethods: () => api.get('/subscriptions/payment-methods'),
-};
-
 export const adminAPI = {
-  purchaseRequests: (status) => api.get('/admin/purchase-requests', { params: { status } }),
-  purchaseRequestCount: () => api.get('/admin/purchase-requests/count'),
-  approveRequest: (id) => api.post(`/admin/purchase-requests/${id}/approve`),
-  rejectRequest: (id, note) => api.post(`/admin/purchase-requests/${id}/reject`, { note }),
-  revokeRequest: (id) => api.post(`/admin/purchase-requests/${id}/revoke`),
-  freePeriod: () => api.get('/admin/free-period'),
-  saveFreePeriod: (data) => api.put('/admin/free-period', data),
-  paymentMethods: () => api.get('/admin/payment-methods'),
-  createPaymentMethod: (data) => api.post('/admin/payment-methods', data),
-  updatePaymentMethod: (id, data) => api.put(`/admin/payment-methods/${id}`, data),
-  deletePaymentMethod: (id) => api.delete(`/admin/payment-methods/${id}`),
   reviews: (status) => api.get('/admin/reviews', { params: { status } }),
   reviewCount: () => api.get('/admin/reviews/count'),
   createReview: (data) => api.post('/admin/reviews', data),
@@ -175,13 +152,6 @@ export const uploadAPI = {
     const form = new FormData();
     form.append('photo', file);
     return api.post('/upload/photo', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-  },
-  receipt: (file) => {
-    const form = new FormData();
-    form.append('receipt', file);
-    return api.post('/upload/receipt', form, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },

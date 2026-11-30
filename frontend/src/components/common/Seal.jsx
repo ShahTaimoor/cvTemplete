@@ -19,7 +19,7 @@ import { DURATION, EASE } from '../../lib/motion';
 let hasPlayedEntrance = false;
 
 /** Small circular emblem — the brand's recurring "seal of trust" signature,
- * reserved for burgundy per the approved concept (Pro/Premium + trust marks).
+ * reserved for burgundy per the approved concept (trust marks).
  * Plays a single, restrained scale-in once per session when the sidebar
  * first mounts — never a hover effect, never repeating or looping. */
 export default function Seal({ size = 40, className = '' }) {

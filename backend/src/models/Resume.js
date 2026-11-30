@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { signedUrlJSON } from '../utils/privateFiles.js';
 import { v4 as uuidv4 } from 'uuid';
 
 const emptySection = () => [];
@@ -99,5 +100,7 @@ resumeSchema.pre('save', function (next) {
 });
 
 resumeSchema.index({ user: 1, updatedAt: -1 });
+
+resumeSchema.set('toJSON', signedUrlJSON('thumbnailUrl'));
 
 export default mongoose.model('Resume', resumeSchema);

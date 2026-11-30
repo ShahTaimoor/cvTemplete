@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 import { Trash2, Copy, Mail, Pencil } from 'lucide-react';
 import { coverLetterAPI } from '../services/api';
@@ -9,9 +8,8 @@ import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { staggerContainer, staggerItem, pageFade } from '../lib/motion';
 import { getTemplatePreset } from '../config/templates';
-import { getPageNumbers } from '../utils/pagination';
-import Skeleton from '../components/common/Skeleton';
-import MediaCard from '../components/common/MediaCard';
+import Pagination from '../components/ui/Pagination';
+import MediaCard, { MediaCardSkeleton } from '../components/common/MediaCard';
 
 const PAGE_SIZE = 9;
 
@@ -60,10 +58,6 @@ function CoverLetterCardThumbnail({ letter, onBroken }) {
   );
 }
 
-function CoverLetterCardSkeleton() {
-  return <Skeleton shape="rounded" className="w-full aspect-[210/297]" />;
-}
-
 // A cover letter counts as "likely mid-generation" either because it was
 // edited very recently and its thumbnail hasn't caught up yet, or because
 // the server explicitly deferred a regeneration for it (thumbnailPending —
@@ -85,15 +79,12 @@ export default function CoverLettersPage() {
   const navigate = useNavigate();
   const confirmDialog = useConfirm();
   const toast = useToast();
-  const { user } = useSelector((s) => s.auth);
-  const plan = user?.subscription?.plan || 'free';
   const [coverLetters, setCoverLetters] = useState([]);
   const [coverLettersLoaded, setCoverLettersLoaded] = useState(false);
 
   useEffect(() => {
-    if (plan !== 'premium') return;
     coverLetterAPI.list().then((r) => setCoverLetters(r.data)).catch(() => {}).finally(() => setCoverLettersLoaded(true));
-  }, [plan]);
+  }, []);
 
   // Thumbnail generation (on editor-exit, or the self-healing retry below)
   // is fire-and-forget and takes a few seconds — mirrors ResumesPage.jsx's
@@ -219,20 +210,6 @@ export default function CoverLettersPage() {
   }, [currentPage]);
   const pageItems = coverLetters.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  if (plan !== 'premium') {
-    return (
-      <DashboardLayout>
-        <div className="max-w-lg mx-auto py-16 text-center px-4">
-          <h1 className="text-xl font-bold text-slate-900 mb-2">Cover letters — Premium</h1>
-          <p className="text-slate-600 mb-4">Upgrade to Premium to create matching cover letters.</p>
-          <Link to="/pricing" className="text-brand-600 font-semibold hover:underline">
-            View plans
-          </Link>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
   return (
     <DashboardLayout>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
@@ -256,7 +233,7 @@ export default function CoverLettersPage() {
         {!coverLettersLoaded ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 3 }).map((_, i) => (
-              <CoverLetterCardSkeleton key={i} />
+              <MediaCardSkeleton key={i} />
             ))}
           </div>
         ) : (
@@ -305,44 +282,7 @@ export default function CoverLettersPage() {
         )}
 
         {coverLettersLoaded && totalPages > 1 && (
-          <div className="flex items-center justify-center flex-wrap gap-1.5 mt-6">
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-white text-slate-600 border-slate-200 hover:border-slate-300 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed"
-            >
-              Prev
-            </button>
-            {getPageNumbers(currentPage, totalPages).map((n, i) =>
-              n === '…' ? (
-                <span key={`ellipsis-${i}`} className="px-1.5 text-xs text-slate-400">
-                  …
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  key={n}
-                  onClick={() => setPage(n)}
-                  className={`min-w-[32px] px-2 py-1.5 rounded-lg text-xs font-medium border ${
-                    n === currentPage
-                      ? 'bg-brand-600 text-white border-brand-600'
-                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  {n}
-                </button>
-              )
-            )}
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-white text-slate-600 border-slate-200 hover:border-slate-300 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
-          </div>
+          <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
         )}
       </div>
     </DashboardLayout>
