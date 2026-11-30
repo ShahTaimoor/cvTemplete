@@ -16,7 +16,16 @@ import { Input, Textarea } from '../ui/Field';
 // than picking just these keys) would carry photo's stale, empty value from
 // that snapshot and overwrite the real uploaded one the instant any other
 // field changed.
-const PERSONAL_TEXT_FIELDS = ['fullName', 'jobTitle', 'email', 'phone', 'location', 'website', 'linkedin'];
+const PERSONAL_LABELS = {
+  fullName: 'Full Name',
+  jobTitle: 'Job Title',
+  email: 'Email',
+  phone: 'Phone',
+  location: 'Location',
+  website: 'Website',
+  linkedin: 'LinkedIn',
+};
+const PERSONAL_TEXT_FIELDS = Object.keys(PERSONAL_LABELS);
 
 export default function ResumeForm({ resume, onUpdate }) {
   const toast = useToast();
@@ -76,7 +85,7 @@ export default function ResumeForm({ resume, onUpdate }) {
         <div className="grid gap-3 sm:grid-cols-2">
           {PERSONAL_TEXT_FIELDS.map((field) => (
             <div key={field}>
-              <label className="app-label capitalize">{field}</label>
+              <label className="app-label">{PERSONAL_LABELS[field]}</label>
               <Input {...register(`personal.${field}`)} className="text-sm" />
             </div>
           ))}

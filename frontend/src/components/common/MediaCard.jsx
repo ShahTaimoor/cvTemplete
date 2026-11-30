@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { DURATION, EASE } from '../../lib/motion';
 import MotionIcon from './MotionIcon';
+import Skeleton from './Skeleton';
 
 // Real hover capability (a mouse/trackpad), not just "did a mouseenter
 // event fire" — some touch browsers simulate a hover-ish state right
@@ -48,13 +49,13 @@ const actionButtonClass = (variant) =>
 /**
  * Image-first overlay card, shared by ResumesPage.jsx and
  * CoverLettersPage.jsx: `thumbnail` (already-fetched real image or the
- * fallback swatch — see ResumeCardThumbnail/CoverLetterCardThumbnail,
- * unchanged aside from no longer owning their own aspect-ratio box, which
- * this component now provides) fills the card by default. Hovering
+ * fallback swatch — see ResumeCardThumbnail/CoverLetterCardThumbnail)
+ * fills the card, with `title`/`meta` always shown underneath so cards can be
+ * told apart without hovering. Hovering
  * (desktop) or focusing any control inside it (keyboard — this listens for
  * the bubbled focus/blur React already delegates from descendants, the
  * same effect as CSS :focus-within) reveals a dark scrim with `actions` in
- * the top-right and `title`/`meta` in the bottom-left. On a device with no
+ * the top-right. On a device with no
  * real hover (touch), the whole card becomes a tap-to-toggle instead, with
  * a document-level listener closing it on an outside tap.
  *
@@ -63,6 +64,17 @@ const actionButtonClass = (variant) =>
  * everything else a plain button. Every action stops propagation so
  * clicking it doesn't also trigger the card's own tap-toggle.
  */
+// Same shape as a loaded card.
+export function MediaCardSkeleton() {
+  return (
+    <div>
+      <Skeleton shape="rounded" className="w-full aspect-[210/297]" />
+      <Skeleton shape="rounded" width="60%" height={12} className="mt-2.5" />
+      <Skeleton shape="rounded" width="40%" height={10} className="mt-1.5" />
+    </div>
+  );
+}
+
 export default function MediaCard({ thumbnail, title, meta = [], actions = [] }) {
   const hasHover = useHasHover();
   const [hovered, setHovered] = useState(false);
@@ -81,82 +93,75 @@ export default function MediaCard({ thumbnail, title, meta = [], actions = [] })
   }, [tapped]);
 
   return (
-    <div
-      ref={cardRef}
-      role="group"
-      aria-label={title}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={(e) => {
-        if (!cardRef.current?.contains(e.relatedTarget)) setFocused(false);
-      }}
-      onClick={() => { if (!hasHover) setTapped((t) => !t); }}
-      className="relative w-full aspect-[210/297] rounded-lg overflow-hidden border border-slate-200 bg-slate-100"
-    >
-      <div className="absolute inset-0">{thumbnail}</div>
-
-      {/*
-        Always mounted (not conditionally rendered via AnimatePresence) so
-        the action buttons/links are real, tabbable DOM nodes even while
-        invisible — otherwise a keyboard user could never Tab onto them in
-        the first place to trigger the reveal via onFocus below (revealing
-        would require focus, and focus would require the button to already
-        be reachable: a chicken-and-egg deadlock with conditional mounting).
-        This is what actually makes it :focus-within-equivalent. Only
-        pointer/mouse interaction is gated while hidden (pointer-events-none),
-        never keyboard reachability.
-      */}
-      <motion.div
-        className={`absolute inset-0 bg-slate-900/45 backdrop-blur-sm ${revealed ? '' : 'pointer-events-none'}`}
-        initial="hidden"
-        animate={revealed ? 'visible' : 'hidden'}
-        variants={scrimVariants}
-        transition={{ duration: DURATION.fast, ease: EASE }}
+    <div role="group" aria-label={title}>
+      <div
+        ref={cardRef}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={(e) => {
+          if (!cardRef.current?.contains(e.relatedTarget)) setFocused(false);
+        }}
+        onClick={() => { if (!hasHover) setTapped((t) => !t); }}
+        className="relative w-full aspect-[210/297] rounded-lg overflow-hidden border border-slate-200 bg-slate-100"
       >
-        <motion.div
-          className="absolute top-2 right-2 flex items-center gap-1.5"
-          variants={contentVariants}
-          transition={{ duration: DURATION.base, ease: EASE }}
-        >
-          {actions.map(({ icon: Icon, label, variant, onClick, to }) =>
-            to ? (
-              <Link
-                key={label}
-                to={to}
-                title={label}
-                aria-label={label}
-                onClick={(e) => e.stopPropagation()}
-                className={actionButtonClass(variant)}
-              >
-                <MotionIcon><Icon size={15} /></MotionIcon>
-              </Link>
-            ) : (
-              <button
-                key={label}
-                type="button"
-                title={label}
-                aria-label={label}
-                onClick={(e) => { e.stopPropagation(); onClick(); }}
-                className={actionButtonClass(variant)}
-              >
-                <MotionIcon><Icon size={15} /></MotionIcon>
-              </button>
-            )
-          )}
-        </motion.div>
+        <div className="absolute inset-0">{thumbnail}</div>
 
+        {/*
+          Always mounted (not conditionally rendered via AnimatePresence) so
+          the action buttons/links are real, tabbable DOM nodes even while
+          invisible — otherwise a keyboard user could never Tab onto them in
+          the first place to trigger the reveal via onFocus below (revealing
+          would require focus, and focus would require the button to already
+          be reachable: a chicken-and-egg deadlock with conditional mounting).
+          This is what actually makes it :focus-within-equivalent. Only
+          pointer/mouse interaction is gated while hidden (pointer-events-none),
+          never keyboard reachability.
+        */}
         <motion.div
-          className="absolute bottom-0 left-0 right-0 p-3 pt-8 bg-gradient-to-t from-slate-900/50 to-transparent"
-          variants={contentVariants}
-          transition={{ duration: DURATION.base, ease: EASE }}
+          className={`absolute inset-0 bg-slate-900/45 backdrop-blur-sm ${revealed ? '' : 'pointer-events-none'}`}
+          initial="hidden"
+          animate={revealed ? 'visible' : 'hidden'}
+          variants={scrimVariants}
+          transition={{ duration: DURATION.fast, ease: EASE }}
         >
-          <h3 className="text-sm font-semibold text-white truncate">{title}</h3>
-          {meta.map((line, i) => (
-            <p key={i} className="text-xs text-white/80 truncate mt-0.5">{line}</p>
-          ))}
+          <motion.div
+            className="absolute top-2 right-2 flex items-center gap-1.5"
+            variants={contentVariants}
+            transition={{ duration: DURATION.base, ease: EASE }}
+          >
+            {actions.map(({ icon: Icon, label, variant, onClick, to }) =>
+              to ? (
+                <Link
+                  key={label}
+                  to={to}
+                  title={label}
+                  aria-label={label}
+                  onClick={(e) => e.stopPropagation()}
+                  className={actionButtonClass(variant)}
+                >
+                  <MotionIcon><Icon size={15} /></MotionIcon>
+                </Link>
+              ) : (
+                <button
+                  key={label}
+                  type="button"
+                  title={label}
+                  aria-label={label}
+                  onClick={(e) => { e.stopPropagation(); onClick(); }}
+                  className={actionButtonClass(variant)}
+                >
+                  <MotionIcon><Icon size={15} /></MotionIcon>
+                </button>
+              )
+            )}
+          </motion.div>
         </motion.div>
-      </motion.div>
+      </div>
+      <h3 className="mt-2 text-sm font-semibold text-slate-900 truncate" title={title}>{title || 'Untitled'}</h3>
+      {meta.map((line, i) => (
+        <p key={i} className="text-xs text-slate-500 truncate">{line}</p>
+      ))}
     </div>
   );
 }

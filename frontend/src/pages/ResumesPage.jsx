@@ -8,14 +8,13 @@ import { fetchTemplates } from '../store/templateSlice';
 import { resumeAPI, coverLetterAPI } from '../services/api';
 import TemplatePickerModal from '../components/dashboard/TemplatePickerModal';
 import DashboardLayout from '../components/layout/DashboardLayout';
-import MediaCard from '../components/common/MediaCard';
+import MediaCard, { MediaCardSkeleton } from '../components/common/MediaCard';
 import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { staggerContainer, staggerItem, pageFade } from '../lib/motion';
 import Pagination from '../components/ui/Pagination';
 import MotionIcon from '../components/common/MotionIcon';
 import ResumePreview from '../components/resume/ResumePreview';
-import Skeleton from '../components/common/Skeleton';
 import Button from '../components/ui/Button';
 
 const PAGE_SIZE = 9;
@@ -30,11 +29,6 @@ function ResumeCardThumbnail({ resume }) {
       <ResumePreview resume={resume} />
     </div>
   );
-}
-
-// Mirrors the real card's image-first-overlay shape below.
-function ResumeCardSkeleton() {
-  return <Skeleton shape="rounded" className="w-full aspect-[210/297]" />;
 }
 
 export default function ResumesPage() {
@@ -185,7 +179,7 @@ export default function ResumesPage() {
         {!resumesLoaded ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, i) => (
-              <ResumeCardSkeleton key={i} />
+              <MediaCardSkeleton key={i} />
             ))}
           </div>
         ) : (

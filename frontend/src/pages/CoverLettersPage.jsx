@@ -9,8 +9,7 @@ import { useToast } from '../hooks/useToast';
 import { staggerContainer, staggerItem, pageFade } from '../lib/motion';
 import { getTemplatePreset } from '../config/templates';
 import Pagination from '../components/ui/Pagination';
-import Skeleton from '../components/common/Skeleton';
-import MediaCard from '../components/common/MediaCard';
+import MediaCard, { MediaCardSkeleton } from '../components/common/MediaCard';
 
 const PAGE_SIZE = 9;
 
@@ -57,10 +56,6 @@ function CoverLetterCardThumbnail({ letter, onBroken }) {
       )}
     </div>
   );
-}
-
-function CoverLetterCardSkeleton() {
-  return <Skeleton shape="rounded" className="w-full aspect-[210/297]" />;
 }
 
 // A cover letter counts as "likely mid-generation" either because it was
@@ -238,7 +233,7 @@ export default function CoverLettersPage() {
         {!coverLettersLoaded ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 3 }).map((_, i) => (
-              <CoverLetterCardSkeleton key={i} />
+              <MediaCardSkeleton key={i} />
             ))}
           </div>
         ) : (

@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { AnimatePresence } from 'framer-motion';
-import { Download, LayoutTemplate, CheckCircle, AlertCircle, Share2, BarChart3, LineChart, FileImage, History, Mail, X } from 'lucide-react';
+import { Download, LayoutTemplate, Share2, BarChart3, LineChart, FileImage, History, Mail, X } from 'lucide-react';
 import { fetchResume, setCurrentResume } from '../store/resumeSlice';
 import { fetchTemplates } from '../store/templateSlice';
 import { resumeAPI, coverLetterAPI, downloadBlob } from '../services/api';
@@ -19,6 +19,8 @@ import DashboardLayout from '../components/layout/DashboardLayout';
 import MotionIcon from '../components/common/MotionIcon';
 import Skeleton from '../components/common/Skeleton';
 import Button from '../components/ui/Button';
+import MoreMenu from '../components/ui/MoreMenu';
+import SaveStatus from '../components/builder/SaveStatus';
 
 // Shape-matched placeholder for the initial resume-fetch loading state
 // below (`if (!localResume)`) — mirrors the real header bar (back link +
@@ -280,23 +282,7 @@ export default function BuilderPage() {
             Dashboard
           </Link>
           <h1 className="font-semibold text-slate-900 truncate max-w-[140px] sm:max-w-[200px]">{localResume.title}</h1>
-          <span className="text-xs hidden sm:flex items-center gap-1">
-            {saving ? (
-              <span className="text-slate-500">Saving...</span>
-            ) : saveError ? (
-              <span className="text-red-600 flex items-center gap-1">
-                <AlertCircle size={12} />
-                Save failed
-              </span>
-            ) : (
-              lastSaved && (
-                <span className="text-slate-500 flex items-center gap-1">
-                  <CheckCircle size={12} className="text-emerald-500" />
-                  Saved {new Date(lastSaved).toLocaleTimeString()}
-                </span>
-              )
-            )}
-          </span>
+          <SaveStatus saving={saving} error={saveError} lastSaved={lastSaved} />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
@@ -342,6 +328,16 @@ export default function BuilderPage() {
           <Button onClick={downloadPng} variant="secondary" className="hidden sm:flex !py-1.5 gap-1 text-sm">
             <MotionIcon><FileImage size={14} /></MotionIcon> PNG
           </Button>
+          {/* The buttons hidden above on phones live here instead. */}
+          <MoreMenu
+            className="sm:hidden"
+            items={[
+              { label: 'Analytics', icon: LineChart, onClick: () => setShowAnalytics(true) },
+              { label: 'ATS check', icon: BarChart3, onClick: runAts },
+              { label: 'Share link', icon: Share2, onClick: shareResume },
+              { label: 'Download PNG', icon: FileImage, onClick: downloadPng },
+            ]}
+          />
         </div>
       </div>
 
@@ -434,10 +430,6 @@ export default function BuilderPage() {
           </p>
           <ResumePreview resume={localResume} templateSlug={localResume.templateSlug} />
         </div>
-      </div>
-
-      <div className="lg:hidden flex gap-2 p-2 border-t border-slate-200 bg-white shrink-0">
-        <Button onClick={downloadPng} variant="secondary" className="flex-1 !py-2 text-xs">PNG</Button>
       </div>
 
       <AnimatePresence>
