@@ -9,7 +9,9 @@ import { userCanUseTemplate, userCanCustomizeColors } from '../utils/templateAcc
 import { stripPaidResumeFields } from '../utils/planLimits.js';
 import { analyzeResume } from '../services/atsService.js';
 import { generateResumePdf } from '../services/pdfService.js';
-import { generateResumeThumbnail, generateAndSaveThumbnail, fulfillIfDue, shouldRegenerateThumbnail } from '../services/thumbnailService.js';
+import { generateResumeThumbnail, fulfillIfDue } from '../services/thumbnailService.js';
+import { requirePlan } from '../middleware/requirePlan.js';
+import { addDocumentRoutes } from './documentRoutes.js';
 import { getSampleResumePayload } from '../utils/sampleResumeData.js';
 import { exportLimiter } from '../middleware/security.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -17,6 +19,8 @@ import { buildDailyTimeline, timelineStartDate } from '../utils/analytics.js';
 
 const router = express.Router();
 router.use(protect);
+
+const PRO_PLANS = ['pro', 'premium'];
 
 const THEME_KEYS = ['primaryColor', 'secondaryColor', 'backgroundColor', 'fontFamily'];
 
@@ -29,18 +33,6 @@ const isThemeCustomized = (incomingTheme, defaultTheme) =>
     const value = incomingTheme[key];
     return value !== undefined && value !== defaultTheme?.[key];
   });
-
-const resumeSnapshot = (doc) => {
-  const o = doc.toObject ? doc.toObject() : { ...doc };
-  delete o._id;
-  delete o.user;
-  delete o.createdAt;
-  delete o.updatedAt;
-  delete o.__v;
-  delete o.shareToken;
-  o.isPublic = false;
-  return o;
-};
 
 router.get('/', asyncHandler(async (req, res) => {
   const resumes = await Resume.find({ user: req.user._id })
@@ -78,11 +70,7 @@ const COVER_LETTER_ACTIVITY_SLOTS = 6;
 // other two never will. No special-casing needed for either: the queries
 // below just naturally return empty for content/events a Pro account can't
 // have.
-router.get('/dashboard-insight', asyncHandler(async (req, res) => {
-  const plan = req.user.subscription?.plan || 'free';
-  if (!['pro', 'premium'].includes(plan)) {
-    return res.status(403).json({ message: 'Dashboard insights require Pro plan or higher' });
-  }
+router.get('/dashboard-insight', requirePlan(PRO_PLANS, 'Dashboard insights require Pro plan or higher'), asyncHandler(async (req, res) => {
 
   const [resumes, coverLetters] = await Promise.all([
     Resume.find({ user: req.user._id }).select('_id title updatedAt'),
@@ -271,11 +259,15 @@ router.put('/:id', asyncHandler(async (req, res) => {
   const body = stripPaidResumeFields(plan, req.body);
   const allowed = [
     'title', 'personal', 'summary', 'education', 'experience',
-    'skills', 'projects', 'certifications', 'sectionOrder', 'isPublic',
+    'skills', 'projects', 'certifications', 'sectionOrder',
   ];
   allowed.forEach((key) => {
     if (body[key] !== undefined) resume[key] = body[key];
   });
+
+  // Publishing goes only through POST /:id/share, which checks the plan.
+  // This route may switch sharing off, never on.
+  if (body.isPublic === false) resume.isPublic = false;
 
   resume.lastAutoSavedAt = new Date();
   await resume.save();
@@ -299,74 +291,10 @@ router.delete('/:id', asyncHandler(async (req, res) => {
   res.json({ message: 'Resume deleted' });
 }));
 
-router.post('/:id/duplicate', asyncHandler(async (req, res) => {
-  const source = await Resume.findOne({ _id: req.params.id, user: req.user._id });
-  if (!source) return res.status(404).json({ message: 'Resume not found' });
-  const snap = resumeSnapshot(source);
-  const copy = await Resume.create({
-    ...snap,
-    user: req.user._id,
-    title: req.body.title || `${source.title} (Copy)`,
-    isPublic: false,
-    shareToken: undefined,
-  });
-  res.status(201).json(copy);
-}));
-
-router.get('/:id/versions', asyncHandler(async (req, res) => {
-  const versions = await ResumeVersion.find({
-    resume: req.params.id,
-    user: req.user._id,
-  }).sort({ createdAt: -1 });
-  res.json(versions);
-}));
-
-router.post('/:id/versions', asyncHandler(async (req, res) => {
-  const resume = await Resume.findOne({ _id: req.params.id, user: req.user._id });
-  if (!resume) return res.status(404).json({ message: 'Resume not found' });
-  const version = await ResumeVersion.create({
-    resume: resume._id,
-    user: req.user._id,
-    name: req.body.name || `Version ${new Date().toLocaleString()}`,
-    snapshot: resumeSnapshot(resume),
-  });
-  res.status(201).json(version);
-}));
-
-router.post('/:id/versions/:versionId/restore', asyncHandler(async (req, res) => {
-  const version = await ResumeVersion.findOne({
-    _id: req.params.versionId,
-    resume: req.params.id,
-    user: req.user._id,
-  });
-  if (!version) return res.status(404).json({ message: 'Version not found' });
-  const resume = await Resume.findOne({ _id: req.params.id, user: req.user._id });
-  Object.assign(resume, version.snapshot);
-  await resume.save();
-  res.json(resume);
-}));
-
-router.post('/:id/ats-check', asyncHandler(async (req, res) => {
-  const plan = req.user.subscription?.plan || 'free';
-  if (!['pro', 'premium'].includes(plan)) {
-    return res.status(403).json({ message: 'ATS checker requires Pro plan or higher' });
-  }
+router.post('/:id/ats-check', requirePlan(PRO_PLANS, 'ATS checker requires Pro plan or higher'), asyncHandler(async (req, res) => {
   const resume = await Resume.findOne({ _id: req.params.id, user: req.user._id });
   if (!resume) return res.status(404).json({ message: 'Resume not found' });
   res.json(analyzeResume(resume));
-}));
-
-router.post('/:id/share', asyncHandler(async (req, res) => {
-  const plan = req.user.subscription?.plan || 'free';
-  if (plan !== 'premium') {
-    return res.status(403).json({ message: 'Share link requires Premium plan' });
-  }
-  const resume = await Resume.findOne({ _id: req.params.id, user: req.user._id });
-  if (!resume) return res.status(404).json({ message: 'Resume not found' });
-  resume.isPublic = true;
-  await resume.save();
-  const base = process.env.CLIENT_URL || 'http://localhost:5173';
-  res.json({ shareUrl: `${base}/share/${resume.shareToken}` });
 }));
 
 // Real, native-text PDF via a headless-browser render of the print-CSS
@@ -388,38 +316,6 @@ router.post('/:id/pdf', exportLimiter, asyncHandler(async (req, res) => {
   );
 }));
 
-// Called when the Builder is exited back to the Dashboard, where thumbnails
-// are actually shown — not on every autosave, which would launch a browser
-// far too often. Same Puppeteer-per-request cost as PDF/DOCX export, so
-// shares its rate limiter; the recency check below additionally guards
-// against a user quickly bouncing in and out of the Builder.
-// Fire-and-forget like the analytics logging above: the caller doesn't wait
-// on this either, so respond immediately and do the actual render/upload/
-// save after, rather than holding the connection open across a Puppeteer run.
-router.post('/:id/thumbnail', exportLimiter, asyncHandler(async (req, res) => {
-  const resume = await Resume.findOne({ _id: req.params.id, user: req.user._id })
-    .select('_id thumbnailGeneratedAt thumbnailPending');
-  if (!resume) return res.status(404).json({ message: 'Resume not found' });
-
-  if (!shouldRegenerateThumbnail(resume)) {
-    // Still within the cooldown — don't just drop this request (the
-    // original bug: a legitimate regeneration silently lost, leaving a
-    // stale thumbnail until another edit happened to land outside the
-    // window). Mark it pending instead; fulfillIfDue (see GET / and
-    // GET /:id above, and thumbnailService.js) fulfills it automatically
-    // once the cooldown passes, no further action needed from the client.
-    if (!resume.thumbnailPending) {
-      await Resume.findByIdAndUpdate(resume._id, { thumbnailPending: true });
-    }
-    return res.status(202).json({ status: 'pending' });
-  }
-
-  res.status(202).json({ status: 'started' });
-  generateAndSaveThumbnail(Resume, resume, req.user._id, generateResumeThumbnail).catch((err) =>
-    console.error('Thumbnail generation failed:', err)
-  );
-}));
-
 // PNG export happens entirely client-side (html-to-image) — no server
 // round-trip occurs for it, so the frontend calls this directly after a
 // successful export to log the download. PDF now generates server-side
@@ -432,29 +328,15 @@ router.post('/:id/track-download', asyncHandler(async (req, res) => {
   res.status(201).json({ ok: true });
 }));
 
-router.get('/:id/analytics', asyncHandler(async (req, res) => {
-  const plan = req.user.subscription?.plan || 'free';
-  if (!['pro', 'premium'].includes(plan)) {
-    return res.status(403).json({ message: 'Resume analytics requires Pro plan or higher' });
-  }
-
-  const resume = await Resume.findOne({ _id: req.params.id, user: req.user._id }).select('_id');
-  if (!resume) return res.status(404).json({ message: 'Resume not found' });
-
-  const DAYS = 30;
-  const since = timelineStartDate(DAYS);
-
-  const [totalViews, totalDownloads, recentEvents] = await Promise.all([
-    AnalyticsEvent.countDocuments({ resume: resume._id, type: 'view' }),
-    AnalyticsEvent.countDocuments({ resume: resume._id, type: 'download' }),
-    AnalyticsEvent.find({ resume: resume._id, createdAt: { $gte: since } }).select('type createdAt'),
-  ]);
-
-  res.json({
-    totalViews,
-    totalDownloads,
-    timeline: buildDailyTimeline(recentEvents, DAYS),
-  });
-}));
+addDocumentRoutes(router, {
+  Model: Resume,
+  VersionModel: ResumeVersion,
+  refField: 'resume',
+  notFound: 'Resume not found',
+  sharePath: '/share',
+  generateThumbnail: generateResumeThumbnail,
+  shareGuards: [requirePlan(['premium'], 'Share link requires Premium plan')],
+  analyticsGuards: [requirePlan(PRO_PLANS, 'Resume analytics requires Pro plan or higher')],
+});
 
 export default router;

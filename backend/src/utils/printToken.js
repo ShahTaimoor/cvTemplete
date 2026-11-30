@@ -1,46 +1,30 @@
 import jwt from 'jsonwebtoken';
 
-const PRINT_PURPOSE = 'resume-print';
+// A short-lived token that lets the headless browser read exactly one
+// document of one user. `purpose` keeps the two kinds from being swapped.
+const printTokenFor = (purpose, idField, label) => ({
+  create: (userId, id) =>
+    jwt.sign(
+      { userId: String(userId), [idField]: String(id), purpose },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    ),
+  verify: (token, id) => {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.purpose !== purpose) {
+      throw new Error('Invalid print token');
+    }
+    if (String(decoded[idField]) !== String(id)) {
+      throw new Error(`Print token does not match ${label}`);
+    }
+    return decoded;
+  },
+});
 
-export function createPrintToken(userId, resumeId) {
-  return jwt.sign(
-    { userId: String(userId), resumeId: String(resumeId), purpose: PRINT_PURPOSE },
-    process.env.JWT_SECRET,
-    { expiresIn: '1h' }
-  );
-}
+const resume = printTokenFor('resume-print', 'resumeId', 'resume');
+const coverLetter = printTokenFor('cover-letter-print', 'letterId', 'cover letter');
 
-export function verifyPrintToken(token, resumeId) {
-  const decoded = jwt.verify(token, process.env.JWT_SECRET);
-  if (decoded.purpose !== PRINT_PURPOSE) {
-    throw new Error('Invalid print token');
-  }
-  if (String(decoded.resumeId) !== String(resumeId)) {
-    throw new Error('Print token does not match resume');
-  }
-  return decoded;
-}
-
-// Mirrors the resume pair above exactly, just namespaced to its own purpose
-// string and field name — kept as separate sibling functions (not a shared
-// generic implementation) so the resume token pipeline above is untouched.
-const COVER_LETTER_PRINT_PURPOSE = 'cover-letter-print';
-
-export function createCoverLetterPrintToken(userId, letterId) {
-  return jwt.sign(
-    { userId: String(userId), letterId: String(letterId), purpose: COVER_LETTER_PRINT_PURPOSE },
-    process.env.JWT_SECRET,
-    { expiresIn: '1h' }
-  );
-}
-
-export function verifyCoverLetterPrintToken(token, letterId) {
-  const decoded = jwt.verify(token, process.env.JWT_SECRET);
-  if (decoded.purpose !== COVER_LETTER_PRINT_PURPOSE) {
-    throw new Error('Invalid print token');
-  }
-  if (String(decoded.letterId) !== String(letterId)) {
-    throw new Error('Print token does not match cover letter');
-  }
-  return decoded;
-}
+export const createPrintToken = resume.create;
+export const verifyPrintToken = resume.verify;
+export const createCoverLetterPrintToken = coverLetter.create;
+export const verifyCoverLetterPrintToken = coverLetter.verify;

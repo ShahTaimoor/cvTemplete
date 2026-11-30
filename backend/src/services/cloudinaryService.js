@@ -41,6 +41,8 @@ export const uploadThumbnail = async (filePath, publicId) => {
   }
   const result = await cloudinary.uploader.upload(filePath, {
     folder: 'cv-builder/thumbnails',
+    // 'authenticated' assets open only through the signed URL returned here.
+    type: 'authenticated',
     public_id: publicId,
     overwrite: true,
     invalidate: true,
@@ -57,6 +59,7 @@ export const uploadReceipt = async (filePath) => {
   }
   const result = await cloudinary.uploader.upload(filePath, {
     folder: 'cv-builder/receipts',
+    type: 'authenticated',
   });
   return result.secure_url;
 };

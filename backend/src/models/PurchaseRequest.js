@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { signedUrlJSON } from '../utils/privateFiles.js';
 
 // A user's request to move onto a paid plan. Payment happens off-platform
 // (bank / JazzCash), so nothing about the user's subscription changes when
@@ -56,5 +57,7 @@ const purchaseRequestSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+purchaseRequestSchema.set('toJSON', signedUrlJSON('receiptUrl'));
 
 export default mongoose.model('PurchaseRequest', purchaseRequestSchema);

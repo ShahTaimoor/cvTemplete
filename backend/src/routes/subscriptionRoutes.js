@@ -61,9 +61,10 @@ router.post('/request', protect, asyncHandler(async (req, res) => {
   // returns the URL passed here. Only accept a same-app URL, not an
   // arbitrary external link.
   const cleanReceiptUrl = typeof receiptUrl === 'string' ? receiptUrl.trim() : '';
+  const cloud = process.env.CLOUDINARY_CLOUD_NAME;
   const isValidReceipt =
-    /^https:\/\/res\.cloudinary\.com\//.test(cleanReceiptUrl) ||
-    /^\/uploads\/[\w.-]+$/.test(cleanReceiptUrl);
+    Boolean(cloud && cleanReceiptUrl.startsWith(`https://res.cloudinary.com/${cloud}/`)) ||
+    /^\/uploads\/private\/receipt-[A-Za-z0-9-]+\.webp$/.test(cleanReceiptUrl);
   if (!cleanReceiptUrl || !isValidReceipt) {
     return res.status(400).json({ message: 'A payment screenshot is required' });
   }

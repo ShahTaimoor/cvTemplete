@@ -8,6 +8,7 @@ import sharp from 'sharp';
 import { protect } from '../middleware/auth.js';
 import { uploadImage, uploadReceipt, isCloudinaryConfigured } from '../services/cloudinaryService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { privateDir, PRIVATE_PREFIX } from '../utils/privateFiles.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadDir = path.join(__dirname, '../../uploads');
@@ -83,7 +84,7 @@ const router = express.Router();
 // is the cloudinaryService function to use when Cloudinary is configured
 // (they differ only in transform/folder); the local-disk fallback is
 // identical for all of them.
-const handleImageUpload = (cloudUploader) =>
+const handleImageUpload = (cloudUploader, { privatePrefix } = {}) =>
   asyncHandler(async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ message: 'No file uploaded' });
@@ -111,7 +112,12 @@ const handleImageUpload = (cloudUploader) =>
         fs.unlinkSync(webpPath);
         return res.json({ url });
       }
-      const localUrl = `/uploads/${path.basename(webpPath)}`;
+      let localUrl = `/uploads/${path.basename(webpPath)}`;
+      if (privatePrefix) {
+        const name = `${privatePrefix}-${path.basename(webpPath)}`;
+        fs.renameSync(webpPath, path.join(privateDir, name));
+        localUrl = `${PRIVATE_PREFIX}${name}`;
+      }
       res.json({ url: localUrl, note: 'Local storage — configure Cloudinary for production' });
     } catch (err) {
       if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
@@ -122,6 +128,6 @@ const handleImageUpload = (cloudUploader) =>
 router.post('/photo', protect, upload.single('photo'), handleImageUpload(uploadImage));
 
 // Payment screenshot for a plan purchase request (see subscriptionRoutes.js).
-router.post('/receipt', protect, upload.single('receipt'), handleImageUpload(uploadReceipt));
+router.post('/receipt', protect, upload.single('receipt'), handleImageUpload(uploadReceipt, { privatePrefix: 'receipt' }));
 
 export default router;

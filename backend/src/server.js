@@ -28,9 +28,17 @@ import publicRoutes from './routes/publicRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import printRoutes from './routes/printRoutes.js';
 import coverLetterRoutes from './routes/coverLetterRoutes.js';
+import { servePrivateFile } from './utils/privateFiles.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+
+// Behind a reverse proxy every request seems to come from the proxy's address,
+// so all users would share one rate limit. Set TRUST_PROXY to the number of
+// proxies in front of this server (usually 1). Leave unset if there are none:
+// trusting the header then would let clients fake their address.
+const proxyHops = Number(process.env.TRUST_PROXY);
+if (proxyHops > 0) app.set('trust proxy', proxyHops);
 
 // Defense-in-depth: asyncHandler (see routes/*) forwards route-level errors to
 // the error middleware below, but this catches anything unexpected that gets
@@ -78,6 +86,8 @@ app.use('/api', (req, res, next) => {
 // Validates the x-csrf-token header against the cookie for POST/PUT/PATCH/
 // DELETE; GET/HEAD/OPTIONS pass through untouched (csrf-csrf's default).
 app.use('/api', doubleCsrfProtection);
+// Thumbnails and payment receipts: signed, expiring links only.
+app.get('/uploads/private/:name', servePrivateFile);
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 app.get('/', (_req, res) => {
